@@ -255,6 +255,10 @@ export const work: {
       title: 'Architecture leadership and standards',
       body: 'I wrote most of the branch rules our frontend repositories follow, and more than 45 architecture decision records. I built the GitHub Actions pull-request pipeline for 24 frontend repositories from one template, with new-dependency checks and secret scanning.',
     },
+    {
+      title: 'Backend, planned from the frontend',
+      body: 'I plan the backend architecture behind the features I build, starting from what the frontend needs. With AI coding agents I have contributed Go and gRPC routes, protobuf contracts, PostgreSQL migrations and Kafka consumers. I reviewed and tested every change.',
+    },
   ],
 };
 
@@ -447,9 +451,8 @@ export const skills: { title: string; groups: SkillGroup[] } = {
       ],
     },
     {
-      // The CV marks this as working knowledge and as AI-assisted, and so does this group.
-      name: 'Backend (working knowledge)',
-      items: ['Go API routes and handlers (AI-assisted)'],
+      name: 'Backend (AI-assisted)',
+      items: ['Go / gRPC', 'protobuf', 'PostgreSQL', 'Kafka', 'Backend architecture planning'],
     },
   ],
 };
