@@ -58,7 +58,13 @@ const results = await page.evaluate(
       c.height = size;
       const ctx = c.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
-      const pad = size <= 32 ? 0 : Math.round(size * 0.02);
+      // A phone's home screen paints black behind a transparent icon, so that one gets a paper tile.
+      const tile = name === 'apple-touch-icon.png';
+      if (tile) {
+        ctx.fillStyle = '#fff8ee';
+        ctx.fillRect(0, 0, size, size);
+      }
+      const pad = tile ? Math.round(size * 0.13) : size <= 32 ? 0 : Math.round(size * 0.02);
       ctx.drawImage(img, sx, sy, side, side, pad, pad, size - pad * 2, size - pad * 2);
       out[name] = c.toDataURL('image/png').split(',')[1];
     }
