@@ -225,6 +225,11 @@
       "id": "backend-work",
       "site": "PostgreSQL migrations and Kafka consumers",
       "cv": "PostgreSQL migrations and Kafka consumers"
+    },
+    {
+      "id": "mobile-apps-shipped",
+      "site": "shipped 6+ iOS and Android apps",
+      "cv": "\\b6\\+ iOS and Android apps shipped"
     }
   ],
   "_tilesNote": "Every number tile on the page (the three under How I work with AI, the five that open Selected work and the three under each case) with the CV text that backs it. A tile that is not listed here, or whose pattern no longer matches the CV, fails the check.",
