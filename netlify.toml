@@ -6,6 +6,8 @@
   # Astro 7 needs Node 22.23.4 or newer.
   NODE_VERSION = "22"
   ASTRO_TELEMETRY_DISABLED = "1"
+  # The site is no longer a Next.js app: tell the Next.js plugin still installed on the Netlify site to stand down.
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
 
 [[headers]]
   for = "/*"
