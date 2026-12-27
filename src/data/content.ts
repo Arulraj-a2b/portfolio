@@ -45,12 +45,12 @@ export const openToRoles = true;
  * For clients: the "Work with me" section, its place in the navigation, the project-work wording in the
  * hero and the project half of the contact section. Set to false and the page speaks to employers only.
  */
-export const openToProjects = true;
+export const openToProjects = false;
 
 /**
  * The independent projects, shown inside "Work with me". They only appear while `openToProjects` is on.
  */
-export const showIndependent = true;
+export const showIndependent = false;
 
 /* Header ------------------------------------------------------------------- */
 

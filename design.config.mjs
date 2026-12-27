@@ -22,4 +22,4 @@
  */
 export const designs = ['dark-3d', 'cinematic', 'bold'];
 
-export const design = 'cinematic';
+export const design = 'bold';
