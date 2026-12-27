@@ -1,0 +1,310 @@
+{
+  "_note": "Each fact must appear on every built design (`site`, plain text, matched ignoring case) and in the CV source (`cv`, a regular expression tested against arulraj-resume/content.js). When the CV changes, the `cv` side stops matching and `yarn check:content` reports the drift. Use wording from running text, not from a number and its label, so the check does not depend on how a design lays the two out. Every number on the page has an entry here or under `tiles`. Anchor each pattern so that it cannot match a different number: start it with \\b or with the words that come before the number in the CV.",
+  "facts": [
+    {
+      "id": "years",
+      "site": "6+ years",
+      "cv": "\\b6\\+ years"
+    },
+    {
+      "id": "contributors",
+      "site": "about twenty other contributors",
+      "cv": "about 20 frontend contributors"
+    },
+    {
+      "id": "only-senior",
+      "site": "only senior frontend engineer",
+      "cv": "only senior frontend engineer"
+    },
+    {
+      "id": "mentoring",
+      "site": "mentor a junior developer",
+      "cv": "mentors a junior developer"
+    },
+    {
+      "id": "frontend-lead",
+      "site": "act as the frontend lead",
+      "cv": "Acts as frontend lead"
+    },
+    {
+      "id": "architecture-review",
+      "site": "frontend architecture-review role",
+      "cv": "holds the architecture-review role"
+    },
+    {
+      "id": "pull-request-review",
+      "site": "review pull requests",
+      "cv": "reviews pull requests"
+    },
+    {
+      "id": "deployment-ownership",
+      "site": "I own frontend deployment",
+      "cv": "Owns frontend deployment and releases"
+    },
+    {
+      "id": "app-releases",
+      "site": "release our native iOS and Android app to the App Store and Google Play",
+      "cv": "Releases the native iOS and Android app to the App Store and Google Play"
+    },
+    {
+      "id": "ships-upgrades",
+      "site": "ship every upgrade",
+      "cv": "ships every upgrade"
+    },
+    {
+      "id": "ai-tools",
+      "site": "four tools",
+      "cv": "\\b4 AI coding tools"
+    },
+    {
+      "id": "commit-approval",
+      "site": "a yes covers that one commit",
+      "cv": "Agent commits require developer approval"
+    },
+    {
+      "id": "named-engineer",
+      "site": "a named engineer is accountable for every commit",
+      "cv": "a named engineer is accountable for every commit"
+    },
+    {
+      "id": "review-never-approves",
+      "site": "never an approval",
+      "cv": "read-only, never an approval"
+    },
+    {
+      "id": "review-rubric",
+      "site": "share one rubric",
+      "cv": "rubric for human and AI reviewers"
+    },
+    {
+      "id": "contract-gate",
+      "site": "a dated deprecation plan",
+      "cv": "a gate that fails a breaking change without an approved, dated deprecation"
+    },
+    {
+      "id": "micro-frontends",
+      "site": "nine micro-frontends",
+      "cv": "\\b9 micro-frontends in 4 host applications"
+    },
+    {
+      "id": "hosts",
+      "site": "four host applications",
+      "cv": "in 4 host applications"
+    },
+    {
+      "id": "started-eight",
+      "site": "eight of the nine",
+      "cv": "Started 8 of the 9"
+    },
+    {
+      "id": "components",
+      "site": "more than 90 components",
+      "cv": "\\(90\\+ components\\)"
+    },
+    {
+      "id": "checkout-year",
+      "site": "payment routing in 2025",
+      "cv": "Built the original shared checkout and payment routing in 2025"
+    },
+    {
+      "id": "purchase-categories",
+      "site": "six purchase categories",
+      "cv": "now serves 6 purchase categories"
+    },
+    {
+      "id": "payment-routes",
+      "site": "five payment routes",
+      "cv": "\\b5 payment routes chosen per customer"
+    },
+    {
+      "id": "build-recipes",
+      "site": "19 of the 22 frontend build recipes",
+      "cv": "\\b19 of the 22 build recipes"
+    },
+    {
+      "id": "release-merges",
+      "site": "more than nine in ten of the production release merges across six apps",
+      "cv": "more than nine in ten production release merges across 6 apps"
+    },
+    {
+      "id": "release-window",
+      "site": "August to December 2026",
+      "cv": "\\(Aug–Dec 2026\\)"
+    },
+    {
+      "id": "bundle-budgets",
+      "site": "five other apps",
+      "cv": "bundle budgets as a gate in 5 other apps"
+    },
+    {
+      "id": "playwright-tests",
+      "site": "460 Playwright tests",
+      "cv": "about 460 Playwright tests"
+    },
+    {
+      "id": "storybook-tests",
+      "site": "against the design system's Storybook",
+      "cv": "against the design-system Storybook"
+    },
+    {
+      "id": "coverage-floor",
+      "site": "90 to 95% coverage floor",
+      "cv": "\\b90–95% coverage for changed files"
+    },
+    {
+      "id": "coverage-repositories",
+      "site": "thirteen repositories",
+      "cv": "changed files in 13 repositories"
+    },
+    {
+      "id": "coverage-colleague",
+      "site": "a colleague started this gate and I maintain it",
+      "cv": "Maintains the push-time gate, co-built with a colleague"
+    },
+    {
+      "id": "sdk-runtimes",
+      "site": "six runtimes",
+      "cv": "embed SDK for 6 runtimes"
+    },
+    {
+      "id": "decision-records",
+      "site": "more than 45 architecture decision records",
+      "cv": "\\b45\\+ architecture decision records"
+    },
+    {
+      "id": "pipeline-repositories",
+      "site": "24 frontend repositories",
+      "cv": "pull-request pipeline for 24 frontend repositories"
+    },
+    {
+      "id": "repositories-started",
+      "site": "25 of the 31 active frontend repositories",
+      "cv": "Started 25 of the 31 active frontend repositories"
+    },
+    {
+      "id": "commit-share",
+      "site": "about six in ten of the commits",
+      "cv": "about six in ten of the commits merged to them in the last year"
+    },
+    {
+      "id": "started-product-apps",
+      "site": "started two of the product apps",
+      "cv": "Started the [\\w ]+ and [\\w ]+ apps and wrote most of their code"
+    },
+    {
+      "id": "backend-ai-assisted",
+      "site": "Go API routes and handlers (AI-assisted)",
+      "cv": "Go API routes and handlers \\(AI-assisted\\)"
+    },
+    {
+      "id": "working-knowledge",
+      "site": "working knowledge",
+      "cv": "Backend \\(working knowledge\\)"
+    },
+    {
+      "id": "both-stores",
+      "site": "to both stores",
+      "cv": "to both stores"
+    },
+    {
+      "id": "team-size",
+      "site": "team of two engineers",
+      "cv": "team of 2 engineers"
+    },
+    {
+      "id": "client-projects",
+      "site": "managed two projects",
+      "cv": "managed 2 projects"
+    },
+    {
+      "id": "bundle-size",
+      "site": "bundle size by 20%",
+      "cv": "bundle size by 20%"
+    },
+    {
+      "id": "selection-time",
+      "site": "selection time by 50%",
+      "cv": "selection time by 50%"
+    }
+  ],
+  "_tilesNote": "Every number tile on the page (the three under How I work with AI, the five that open Selected work and the three under each case) with the CV text that backs it. A tile that is not listed here, or whose pattern no longer matches the CV, fails the check.",
+  "tiles": [
+    {
+      "value": "23",
+      "label": "repositories with AI code review on request",
+      "cv": "AI code review for pull requests in 23 repositories"
+    },
+    {
+      "value": "7",
+      "label": "interface contract detectors",
+      "cv": "\\b7 interface contract detectors"
+    },
+    {
+      "value": "110+",
+      "label": "repositories described in one file",
+      "cv": "one manifest for 110\\+ repositories"
+    },
+    {
+      "value": "90+",
+      "label": "design-system components",
+      "cv": "design system \\(90\\+ components\\)"
+    },
+    {
+      "value": "25",
+      "label": "of 31 active frontend repositories started by me",
+      "cv": "Started 25 of the 31 active frontend repositories"
+    },
+    {
+      "value": "~460",
+      "label": "Playwright tests",
+      "cv": "about 460 Playwright tests"
+    },
+    {
+      "value": "6",
+      "label": "runtimes for one embed SDK",
+      "cv": "embed SDK for 6 runtimes"
+    },
+    {
+      "value": "9",
+      "label": "micro-frontends",
+      "cv": "\\b9 micro-frontends"
+    },
+    {
+      "value": "4",
+      "label": "host applications",
+      "cv": "in 4 host applications"
+    },
+    {
+      "value": "8",
+      "label": "of 9 started by me",
+      "cv": "Started 8 of the 9"
+    },
+    {
+      "value": "6",
+      "label": "purchase categories today",
+      "cv": "now serves 6 purchase categories"
+    },
+    {
+      "value": "5",
+      "label": "payment routes",
+      "cv": "\\b5 payment routes chosen per customer"
+    },
+    {
+      "value": "2025",
+      "label": "first version built",
+      "cv": "Built the original shared checkout and payment routing in 2025"
+    },
+    {
+      "value": "90+",
+      "label": "components",
+      "cv": "\\(90\\+ components\\)"
+    },
+    {
+      "value": "140",
+      "label": "of 144 release tags created by me",
+      "cv": "created 140 of its 144 release tags"
+    }
+  ],
+  "_skillsNote": "Every skill, technology chip and stack item on the site must be found in the CV (compared ignoring case, spaces and punctuation). The entries below are the only exceptions: the site words them differently on purpose, so that no payment vendor is named.",
+  "skillsWordedDifferently": ["Payment gateway integrations"]
+}

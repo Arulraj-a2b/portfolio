@@ -1,0 +1,890 @@
+---
+/**
+ * Cinematic scroll: a film title sequence, one scene for each section of the page.
+ *
+ *   title card            the name, the title in three lines around the portrait, then the statement
+ *   about                 the countdown leader counts the key strengths
+ *   how I work with AI    the director's monitor: a frame cut in thirds, focus brackets, a timecode
+ *   selected work         a strip of film with the numbers, then chapter cards with clapperboard slates
+ *   experience            end credits
+ *   skills                the crew list
+ *   work with me          tickets, each with a tear-off stub that carries the proof (while switched on)
+ *   contact               the poster, with one way in on either side of the portrait
+ *
+ * Every word comes from src/data. Anything that differs from one case, number or scene to the next
+ * (numerals, colours, the hot frame) is chosen by position, never by text.
+ * Where a line is cut into pieces for animation, the whole text is also in the page once, visually
+ * hidden, and the pieces are hidden from assistive technology.
+ */
+import Base from '@/layouts/Base.astro';
+import Avatar from '@/components/Avatar.astro';
+import type { DesignMeta } from '@/designs/types';
+import { profile } from '@/data/profile';
+import {
+  about,
+  ai,
+  contact,
+  cta,
+  education,
+  experience,
+  footer,
+  menuLabel,
+  nav,
+  services,
+  skills,
+  status,
+  tech,
+  work,
+} from '@/data/content';
+import Figure from './Figure.astro';
+import Icon from './Icon.astro';
+import Reticle from './Reticle.astro';
+import SceneTitle from './SceneTitle.astro';
+import { figureWidth, lockUp, measure, measureText, splitLines } from './lines';
+import meta from './design.json';
+import './style.css';
+import displayFont from './fonts/league-gothic.woff2?url';
+import textFont from './fonts/inter.woff2?url';
+
+const design = meta as DesignMeta;
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+/**
+ * The scenes in page order. Each one shows its place in the sequence ("03 / 08"): decoration, hidden
+ * from assistive technology wherever it is used. The count follows the content: one scene fewer when
+ * the client side is switched off.
+ */
+const scenes = [
+  'top',
+  'about',
+  'ai',
+  'work',
+  'experience',
+  'skills',
+  ...(services ? ['services'] : []),
+  'contact',
+];
+const scene = (id: string): string => `${pad(scenes.indexOf(id) + 1)} / ${pad(scenes.length)}`;
+
+// The title: the short headline on three lines, measured in the display face so the type can be sized
+// from what it says. On tall screens the lines are set to one measure with the width axis of the face
+// (a line condensed a little or a lot also swaps to the fallback face cut for that width); on wide
+// screens only a very long line is condensed. A comma, semicolon or colon that ends a line hangs.
+const title = lockUp(splitLines(profile.headlineShort, 3));
+const titleLines = title.lines.map((line) => {
+  const hang = /[,;:]$/.exec(line.text)?.[0] ?? '';
+  return {
+    text: hang ? line.text.slice(0, -1) : line.text,
+    hang,
+    axis: `--st:${line.stretch}%${line.open < 100 ? `;--so:${line.open}%` : ''}`,
+    cut: line.stretch < 86.5 ? 'title__line--tight' : line.stretch < 96 ? 'title__line--snug' : null,
+  };
+});
+// The first screen on a phone has four runs of text whose length decides where things go: the name
+// with the place beside it, the two job titles, the availability line and the two buttons. Each is
+// measured here in the text face (in em, tracking included) and the stylesheet works out from those
+// widths what fits on one line and what the title has to make room for.
+const roleTrack = 0.01;
+const placeTrack = 0.03;
+const heroVars = [
+  `--tm:${title.measure.toFixed(3)}`,
+  `--tw:${title.widest.toFixed(3)}`,
+  `--ww:${title.open.toFixed(3)}`,
+  `--ta:${title.anchor.toFixed(3)}`,
+  `--sn:${profile.headline.length}`,
+  // the name (semibold)
+  `--nw:${measureText(profile.name, 0.005, true).toFixed(2)}`,
+  // both job titles on one line with the 1.1em separator between them, then each by itself
+  `--rw:${(measureText(profile.role, roleTrack) + measureText(profile.roleAlt, roleTrack) + 1.1).toFixed(2)}`,
+  `--r1:${measureText(profile.role, roleTrack).toFixed(2)}`,
+  `--aw:${measureText(profile.roleAlt, roleTrack).toFixed(2)}`,
+  // the place: town and time zone with the 1.2em dot between them
+  `--pw:${(measureText(profile.location, placeTrack) + measureText(profile.timezone, placeTrack) + 1.24).toFixed(2)}`,
+  // ...the same with the wide tracking it has in the bottom row of a wide screen
+  `--pt:${(measureText(profile.location, 0.12) + measureText(profile.timezone, 0.12) + 1.24).toFixed(2)}`,
+  // ...and on two lines, one over the other: the longer of the two (with a little more tracking)
+  `--p1:${Math.max(measureText(profile.location, 0.05), measureText(profile.timezone, 0.05)).toFixed(2)}`,
+  // the availability line, and the labels of the two buttons (semibold)
+  `--sw:${(status ? measureText(status, placeTrack) : 0).toFixed(2)}`,
+  `--b1:${measureText(cta.primary, 0.005, true).toFixed(2)}`,
+  `--b2:${measureText(cta.secondary, 0.005, true).toFixed(2)}`,
+].join(';');
+
+// The header. Its navigation runs along it where there is room and becomes a menu where there is not,
+// and how much room it needs depends on what its links say. So the screen widths from which it fits
+// are worked out here, from the sizes the stylesheet gives the header (see "header" in style.css: the
+// gutters are 4vw each, the links are 13px with 7, 8 or 10px of padding, and so on), and where the
+// stylesheet's own breakpoints would be too early they are moved by a few rules printed in the head.
+const nameFloor = Math.min(measureText(profile.name, -0.005, true), 9);
+const navRun = (tracking: number, pad: number): number =>
+  nav.reduce((total, item) => total + measureText(item.label, tracking) * 13 + 2 * pad, 0);
+const cvLabel = measureText(cta.primary, 0.005, true);
+const fitsFrom = {
+  // upright screens and anything under 900px: the round mark, the links and the CV button
+  plain: Math.ceil((54 + navRun(0.02, 7) + cvLabel * 13.5 + 54 + 6) / 0.92),
+  // wide screens up to 1180px: the name is in the header as well (at least nine letters of it)
+  named: Math.ceil((54 + nameFloor * 18 + navRun(0.05, 8) + cvLabel * 14 + 62 + 6) / 0.89),
+  // wide screens from 1180px: the links are tracked out, with a gap between them
+  spaced: Math.ceil(
+    (54 + nameFloor * 20 + navRun(0.12, 10) + cvLabel * 14 + 62 + 6) / (0.89 - 0.009 * (nav.length - 1)),
+  ),
+};
+const asMenu = '.head .nav{display:none}.head .menu{display:block}.head .btn.head__cv{margin-right:2px}';
+const closer = '.head .nav ul{gap:0}.head .nav a{padding:0 8px;letter-spacing:.05em}';
+const headerRules = [
+  fitsFrom.plain > 700 && `@media (min-width:700px) and (max-width:${fitsFrom.plain - 0.02}px){${asMenu}}`,
+  fitsFrom.named > 900 &&
+    `@media (min-width:900px) and (max-width:${fitsFrom.named - 0.02}px) and (min-aspect-ratio:1/1){${asMenu}}`,
+  fitsFrom.spaced > 1180 &&
+    `@media (min-width:1180px) and (max-width:${fitsFrom.spaced - 0.02}px) and (min-aspect-ratio:1/1){${closer}}`,
+]
+  .filter(Boolean)
+  .join('');
+
+/** A one-word scene title is never wider than the screen: this is its longest word, in em. */
+const wordWidth = (text: string): string =>
+  `--w:${Math.max(
+    ...text
+      .trim()
+      .split(/\s+/)
+      .map((word) => measure(word).wide),
+  ).toFixed(3)}`;
+
+// The statement: the long headline, word by word. Each word is cut where the accent phrase starts or
+// ends inside it, so punctuation that touches the phrase ("many products,") stays with its word.
+const accentStart = profile.headline.indexOf(profile.headlineAccent);
+const accentEnd = accentStart === -1 ? -1 : accentStart + profile.headlineAccent.length;
+const statement = [...profile.headline.matchAll(/\S+/g)].map((match) => {
+  const start = match.index ?? 0;
+  const end = start + match[0].length;
+  const from = Math.min(Math.max(accentStart, start), end);
+  const to = Math.min(Math.max(accentEnd, start), end);
+  return [
+    { text: profile.headline.slice(start, from), hot: false },
+    { text: profile.headline.slice(from, to), hot: true },
+    { text: profile.headline.slice(to, end), hot: false },
+  ].filter((piece) => piece.text);
+});
+
+/**
+ * The facts on a slate sit in one row of up to three; four make two rows of two, more make rows of
+ * three. The slate is also told how wide its widest number is (in em), so the numerals never outgrow
+ * their column.
+ */
+const slateVars = (facts: { value: string }[]): string => {
+  const columns = facts.length <= 3 ? Math.max(1, facts.length) : facts.length === 4 ? 2 : 3;
+  const widest = Math.max(0.3, ...facts.map((fact) => figureWidth(fact.value)));
+  return `--cols:${columns};--fw:${widest.toFixed(3)}`;
+};
+
+// The read-out under the rules: up to three numbers make one row; four make two rows of two on a
+// phone and one row from 620px; more make rows of three.
+const factCount = ai.facts.length;
+const readoutVars = `--cols:${factCount <= 3 ? Math.max(1, factCount) : factCount === 4 ? 2 : 3};--cols-w:${
+  factCount <= 4 ? Math.max(1, factCount) : 3
+}`;
+
+/** The first year in a date range, drawn large behind the role. */
+const yearOf = (dates: string): string => /\d{4}/.exec(dates)?.[0] ?? '';
+
+// "The CV has the full detail": the word CV becomes the link, wherever it stands in the sentence. If the
+// sentence ever loses the word, the link is not lost with it: it follows the sentence instead.
+const introLink = /^(.*?)\b(CV)\b(.*)$/s.exec(experience.intro);
+
+// The title of Selected work: two lines on tall screens, each sized to fill the same measure, and one
+// line on wide ones.
+const workLines = splitLines(work.title, 2).map((text) => ({ text, width: measure(text).wide }));
+const workWidth = measure(work.title).wide;
+
+// The contact title: the last sentence is the big line, anything before it is the lead-in.
+const sentences = contact.title.match(/[^.?!]+[.?!]+/g)?.map((part) => part.trim()) ?? [];
+const contactBig = sentences[sentences.length - 1] ?? contact.title;
+const contactLead = sentences.slice(0, -1).join(' ');
+const contactVars = [
+  `--n:${measure(contactBig).wide.toFixed(3)}`,
+  `--ln:${Math.max(1, measure(contactLead).wide).toFixed(3)}`,
+  `--lead:${contactLead ? 1 : 0}`,
+].join(';');
+
+// The two ways in: for an employer and for a client. Either can be switched off.
+const ways = [contact.roles, contact.projects].filter((way) => way !== null);
+
+// The strip of film: a number with four or more characters gets a wider frame.
+const isWide = (value: string): boolean => value.length > 3;
+
+/**
+ * The second portrait is decoration and takes an empty alt. Astro prints an empty string as a bare
+ * `alt`, which the metadata check does not count as an alt attribute; a String object prints alt="".
+ */
+const noAlt: string = Object('');
+
+const caseCount = work.cases.length;
+const strengthCount = about.strengths.length;
+const ruleCount = ai.principles.length;
+
+const heroSizes = '(min-width: 900px) and (min-aspect-ratio: 1/1) 44vw, (min-width: 700px) 600px, 320px';
+const contactSizes = '(min-width: 900px) and (min-aspect-ratio: 1/1) 560px, (min-width: 700px) 440px, 320px';
+---
+
+<Base design={design}>
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={textFont} crossorigin />
+  {headerRules && <style slot="head" is:inline set:html={headerRules} />}
+
+  {/* page progress: the ruler spans the whole document, the kit turns its scroll position into --pin */}
+  <div class="ruler" data-scene aria-hidden="true">
+    <i class="progress"></i>
+  </div>
+  <div class="grain" aria-hidden="true">
+    <i></i>
+  </div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="head" style={`--nf:${nameFloor.toFixed(2)}`}>
+    <a class="brand" href="#top">
+      <span class="brand__bug" aria-hidden="true">
+        {profile.initials}
+      </span>
+      <span class="brand__text">
+        <span class="brand__name">{profile.name}</span>
+        <span class="brand__role">{profile.role}</span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <ul>
+        {nav.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <a class="btn btn--primary head__cv" href={profile.cv.href} download={profile.cv.download}>
+      <span>{cta.primary}</span>
+      <Icon name="down" />
+    </a>
+    {/* Phones: the same links as a scene-selection menu. Works without JavaScript. */}
+    <details class="menu">
+      <summary class="menu__btn" aria-label={menuLabel}>
+        <span class="menu__icon" aria-hidden="true">
+          <i></i>
+          <i></i>
+        </span>
+      </summary>
+      <nav class="menu__panel" aria-label={menuLabel}>
+        <ol>
+          {nav.map((item, i) => (
+            <li>
+              <a href={item.href}>
+                <span class="menu__no" aria-hidden="true">
+                  {pad(i + 1)}
+                </span>
+                <span>{item.label}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </details>
+  </header>
+
+  {/* --links: how many scenes the phone menu lists (and how many rows that is two to a row), so that
+       without the script a scene chosen from the open menu can land below it instead of behind it. */}
+  <main id="main" style={`--links:${nav.length};--link-rows:${Math.ceil(nav.length / 2)}`}>
+    {/* ============================================================ title card */}
+    <section class="scene hero" id="top" data-scene data-live aria-labelledby="hero-title">
+      <div class="hero__stage" data-pointer style={heroVars}>
+        <div class="hero__screen">
+          <div class="set" aria-hidden="true">
+            <span class="set__glow"></span>
+            <span class="set__h"></span>
+            <span class="set__v"></span>
+            <Reticle />
+            <span class="set__sweep"></span>
+          </div>
+
+          <p class="bill">
+            <span class="bill__name">{profile.name}</span>
+            <span class="bill__role seps seps--mid">
+              <span>{profile.role}</span>
+              <span>{profile.roleAlt}</span>
+            </span>
+          </p>
+
+          <h1 class="title" id="hero-title">
+            <span class="sr-only">{profile.headlineShort}</span>
+            {titleLines.map((line, i) => (
+              <span
+                class:list={['title__line', `title__line--${i + 1}`, line.cut]}
+                style={line.axis}
+                aria-hidden="true"
+              >
+                <span class="title__in">
+                  {line.text}
+                  {line.hang && <span class="title__hang">{line.hang}</span>}
+                </span>
+              </span>
+            ))}
+          </h1>
+
+          <div class="rig">
+            <div class="rig__rise">
+              <Avatar class="portrait" size={640} widths={[640, 960]} sizes={heroSizes} />
+            </div>
+          </div>
+
+          {/* the main tools and the years, a caption hanging under the light line beside the portrait */}
+          <p class="spec">
+            {[...tech.slice(0, 2), `${profile.years} years`].map((line) => (
+              <span>{line}</span>
+            ))}
+          </p>
+
+          <div class="cta">
+            <div class="cta__btns">
+              <a class="btn btn--primary" href={profile.cv.href} download={profile.cv.download}>
+                <span>{cta.primary}</span>
+                <Icon name="down" />
+              </a>
+              <a class="btn btn--ghost" href="#contact">
+                <span>{cta.secondary}</span>
+              </a>
+            </div>
+            <p class="cta__meta">
+              <span class="cta__roles seps seps--mid">
+                <span>{profile.role}</span>
+                <span>{profile.roleAlt}</span>
+              </span>
+              {status && (
+                <span class="status">
+                  <i class="status__dot" aria-hidden="true" />
+                  <span>{status}</span>
+                </span>
+              )}
+            </p>
+          </div>
+
+          {/* No scene counter here: the first screen carries no numerals. */}
+          <p class="hud">
+            <span class="place">
+              <span>{profile.location}</span>
+              <span>{profile.timezone}</span>
+            </span>
+            <span class="hud__cue" aria-hidden="true">
+              <i></i>
+            </span>
+          </p>
+        </div>
+
+        <div class="intro">
+          <p class="statement">
+            <span class="sr-only">{profile.headline}</span>
+            <span class="statement__words" style={`--wn:${statement.length}`} aria-hidden="true">
+              {statement.map((pieces, i) => (
+                <Fragment>
+                  <span class="w" style={`--i:${i}`}>
+                    <span class="w__in">
+                      {pieces.map((piece) => (
+                        <span class:list={[piece.hot && 'w__hot']} set:text={piece.text} />
+                      ))}
+                    </span>
+                  </span>{' '}
+                </Fragment>
+              ))}
+            </span>
+          </p>
+          <p class="lede">{profile.lede}</p>
+        </div>
+
+        {/* The technologies, as a ticker. The second run only closes the loop: it is decoration. */}
+        <div class="tape" data-pan>
+          <div class="tape__tilt">
+            <div class="tape__track">
+              <ul class="tape__run seps" aria-label="Technologies">
+                {tech.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+              <ul class="tape__run seps" aria-hidden="true">
+                {tech.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* ============================================================ about */}
+    <section class="scene about" id="about" aria-labelledby="about-title">
+      <div class="about__inner">
+        <div class="about__story">
+          <header class="about__head">
+            <p class="scene-cap" aria-hidden="true">
+              <span class="cap">{scene('about')}</span>
+            </p>
+            <h2 class="about__title" id="about-title" style={wordWidth(about.title)}>
+              {about.title}
+            </h2>
+          </header>
+          <div class="about__text">
+            {about.paragraphs.map((text, i) => (
+              <p class:list={['about__p', i === 0 && 'about__p--lead']}>{text}</p>
+            ))}
+          </div>
+        </div>
+
+        {/* The countdown leader: scrolling lights the strengths one by one while the leader counts them. */}
+        <div class="does" data-scene data-live style={`--n:${strengthCount}`}>
+          <div class="leader" aria-hidden="true">
+            <Reticle class="leader__rings" />
+            <span class="leader__sweep"></span>
+            <span class="leader__h"></span>
+            <span class="leader__v"></span>
+            <span class="leader__count">
+              {about.strengths.map((_, i) => (
+                <span style={`--i:${i}`} data-n={pad(i + 1)} />
+              ))}
+            </span>
+          </div>
+          <h3 class="does__title cap">{about.strengthsTitle}</h3>
+          <ol class="does__list">
+            {about.strengths.map((item, i) => (
+              <li style={`--i:${i}`}>
+                <span class="does__no" aria-hidden="true">
+                  {pad(i + 1)}
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    {/* ============================================================ how I work with AI */}
+    <section class="scene ai" id="ai" aria-labelledby="ai-title">
+      <div class="ai__inner">
+        <header class="ai__head">
+          <p class="scene-cap" aria-hidden="true">
+            <span class="cap">{scene('ai')}</span>
+          </p>
+          <SceneTitle text={ai.title} id="ai-title" />
+          <p class="ai__intro">{ai.intro}</p>
+        </header>
+
+        {/* The director's monitor. Its frame is cut in thirds: the rules sit in the cells, the numbers are
+             its read-out. With the motion kit running, focus brackets lock on to one rule after another
+             and the timecode follows the scroll. The bar holds no words: a dot and numerals drawn in CSS. */}
+        <div class="monitor" data-scene data-live style={`--n:${ruleCount}`}>
+          <p class="monitor__bar" aria-hidden="true">
+            <span class="monitor__rec">
+              <i class="status__dot"></i>
+              <span class="monitor__tc"></span>
+            </span>
+            <span class="monitor__at" data-n={pad(ruleCount)}></span>
+          </p>
+          <ol class="rules">
+            {ai.principles.map((rule, i) => (
+              <li class="rule" style={`--i:${i}`}>
+                <span class="rule__no" aria-hidden="true" data-n={pad(i + 1)}>
+                  {pad(i + 1)}
+                </span>
+                <h3 class="rule__title">{rule.title}</h3>
+                <p class="rule__body">{rule.body}</p>
+              </li>
+            ))}
+          </ol>
+          <dl class="readout" style={readoutVars}>
+            {ai.facts.map((fact) => (
+              <div class="readout__item">
+                <dt>
+                  <Figure value={fact.value} />
+                </dt>
+                <dd>{fact.label}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    {/* ============================================================ selected work */}
+    <section class="scene work" id="work" aria-labelledby="work-title">
+      <div class="reel" data-scene data-live style={`--n:${caseCount}`}>
+        <div class="reel__gate" data-pointer>
+          <header class="chapter chapter--intro chapter--alt">
+            <div class="chapter__card">
+              <div class="chapter__inner">
+                <p class="scene-cap" aria-hidden="true">
+                  <span class="cap">{scene('work')}</span>
+                </p>
+                <h2 class="work__title" id="work-title" style={`--w:${workWidth.toFixed(3)}`}>
+                  {workLines.map((line) => (
+                    <Fragment>
+                      <span style={`--w:${line.width.toFixed(3)}`}>{line.text}</span>{' '}
+                    </Fragment>
+                  ))}
+                </h2>
+                <p class="work__intro">{work.intro}</p>
+
+                {/* The platform in numbers: a strip of film that runs through the gate, one number a frame. */}
+                <div class="count">
+                  <h3 class="count__title cap">{work.numbersTitle}</h3>
+                  <div class="gate" data-scene data-pan>
+                    <dl class="strip">
+                      {/* --fn: how wide the number is, in em, so its frame always has room for it */}
+                      {work.numbers.map((n, i) => (
+                        <div
+                          class:list={['frame', i === 0 && 'frame--hot', isWide(n.value) && 'frame--wide']}
+                          style={`--fn:${figureWidth(n.value).toFixed(3)}`}
+                        >
+                          <dt class="frame__n">
+                            <Figure value={n.value} />
+                          </dt>
+                          <dd class="frame__l">{n.label}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {work.cases.map((item, i) => (
+            <article
+              class:list={['chapter', i % 2 === 1 && 'chapter--alt', i === caseCount - 1 && 'chapter--last']}
+              data-scene
+              style={`--i:${i + 1}`}
+            >
+              <div class="chapter__card">
+                <div class="chapter__inner">
+                  <span class="chapter__ghost" aria-hidden="true" data-n={pad(i + 1)} />
+                  <p class="chapter__mark">
+                    <span class="chapter__no" aria-hidden="true">
+                      {pad(i + 1)}
+                    </span>
+                    <span class="chapter__tag">{item.tag}</span>
+                    <span class="cap chapter__cap" aria-hidden="true">
+                      {pad(i + 1)} / {pad(caseCount)}
+                    </span>
+                  </p>
+                  <div class="chapter__text">
+                    <h3 class="chapter__title">{item.title}</h3>
+                    <p class="chapter__body">{item.body}</p>
+                  </div>
+                  <div class="slate">
+                    <span class="slate__sticks" aria-hidden="true">
+                      <i class="slate__stick slate__stick--top" />
+                      <i class="slate__stick slate__stick--base" />
+                    </span>
+                    <dl class="slate__facts" style={slateVars(item.facts)}>
+                      {item.facts.map((fact) => (
+                        <div class="fact">
+                          <dt>
+                            <Figure value={fact.value} />
+                          </dt>
+                          <dd>{fact.label}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <ul class="slate__stack seps seps--slash" aria-label="Built with">
+                      {item.stack.map((name) => (
+                        <li>{name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <div class="more">
+        <ol class="more__list" start={caseCount + 1}>
+          {work.more.map((row, i) => (
+            <li class="more__row">
+              <span class="more__no" aria-hidden="true">
+                {pad(caseCount + i + 1)}
+              </span>
+              <h3 class="more__title">{row.title}</h3>
+              <p class="more__body">{row.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    {/* ============================================================ experience */}
+    <section class="scene credits" id="experience" aria-labelledby="exp-title">
+      <header class="credits__head">
+        <p class="scene-cap" aria-hidden="true">
+          <span class="cap">{scene('experience')}</span>
+        </p>
+        <h2 class="credits__title" id="exp-title" style={wordWidth(experience.title)}>
+          {experience.title}
+        </h2>
+        <p class="credits__intro">
+          {introLink ? (
+            <Fragment>
+              {introLink[1]}
+              <a class="link" href={profile.cv.href} download={profile.cv.download} set:text={introLink[2]} />
+              {introLink[3]}
+            </Fragment>
+          ) : (
+            <Fragment>
+              {experience.intro}{' '}
+              <a class="link" href={profile.cv.href} download={profile.cv.download} set:text={cta.primary} />
+            </Fragment>
+          )}
+        </p>
+      </header>
+
+      <ol class="credits__roll" data-live>
+        {experience.roles.map((role) => (
+          <li class:list={['credit', role.current && 'credit--now']} data-scene>
+            <span class="credit__year" aria-hidden="true" data-n={yearOf(role.dates)} />
+            <div class="credit__body">
+              <div class="credit__who">
+                <p class="credit__dates">
+                  {role.current && <i class="status__dot" aria-hidden="true" />}
+                  <span>{role.dates}</span>
+                </p>
+                <h3 class="credit__role">{role.role}</h3>
+                <p class="credit__org">
+                  {role.url ? (
+                    <a class="credit__link" href={role.url} rel="noopener noreferrer" target="_blank">
+                      <span>{role.org}</span>
+                      <Icon name="out" />
+                    </a>
+                  ) : (
+                    <strong>{role.org}</strong>
+                  )}
+                  <span class="credit__about">{role.about}</span>
+                </p>
+              </div>
+              <div class="credit__what">
+                <p class="credit__sum">{role.summary}</p>
+                <ul class="credit__points">
+                  {role.highlights.map((point) => (
+                    <li>{point}</li>
+                  ))}
+                </ul>
+                <ul class="credit__stack seps seps--slash" aria-label="Built with">
+                  {role.stack.map((name) => (
+                    <li>{name}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div class="school">
+        <div class="school__col">
+          <h3 class="cap school__title">{education.title}</h3>
+          <ul class="school__list">
+            {education.schools.map((item) => (
+              <li>
+                <b class="school__award">{item.award}</b>
+                <span class="school__where seps seps--mid">
+                  <span>{item.school}</span>
+                  <span>{item.place}</span>
+                  <span>{item.years}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="school__col">
+          <h3 class="cap school__title">{education.languagesTitle}</h3>
+          <ul class="school__list">
+            {education.languages.map((item) => (
+              <li>
+                <b class="school__award">{item}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {/* ============================================================ skills */}
+    <section class="scene skills" id="skills" aria-labelledby="skills-title">
+      <header class="skills__head">
+        <p class="scene-cap" aria-hidden="true">
+          <span class="cap">{scene('skills')}</span>
+        </p>
+        <h2 class="skills__title" id="skills-title" style={wordWidth(skills.title)}>
+          {skills.title}
+        </h2>
+      </header>
+      <div class="crew">
+        {skills.groups.map((group) => (
+          <div class="crew__row">
+            <div class="crew__label">
+              <h3 class="cap">{group.name}</h3>
+              {group.note && <p class="crew__note">{group.note}</p>}
+            </div>
+            <ul class="crew__items seps">
+              {group.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    {/* ============================================================ work with me (for clients) */}
+    {services && (
+      <section class="scene services" id="services" aria-labelledby="services-title">
+        <div class="services__inner">
+          <header class="services__head">
+            <p class="scene-cap" aria-hidden="true">
+              <span class="cap">{scene('services')}</span>
+            </p>
+            <SceneTitle text={services.title} id="services-title" />
+            <p class="services__intro">{services.intro}</p>
+          </header>
+
+          {/* Each offer is a ticket: what I can be brought in to do, and on the stub the proof that I have done it. */}
+          <ul class="tickets">
+            {services.offers.map((offer, i) => (
+              <li class="ticket">
+                <div class="ticket__main">
+                  <span class="ticket__no" aria-hidden="true">
+                    {pad(i + 1)}
+                  </span>
+                  <h3 class="ticket__title">{offer.title}</h3>
+                  <p class="ticket__body">{offer.body}</p>
+                </div>
+                <p class="ticket__stub">
+                  <Icon name="check" />
+                  <span>{offer.proof}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <div class="services__more">
+            {services.projects.length > 0 && (
+              <div class="services__col">
+                <h3 class="cap services__label">{services.projectsTitle}</h3>
+                <ul class="projects">
+                  {services.projects.map((project) => (
+                    <li>
+                      <h4 class="projects__title">{project.title}</h4>
+                      <p class="projects__body">{project.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div class="services__col">
+              <h3 class="cap services__label">{services.workingTitle}</h3>
+              <ul class="working">
+                {services.working.map((line) => (
+                  <li>{line}</li>
+                ))}
+              </ul>
+              <p class="services__go">
+                <a class="btn btn--primary" href="#contact">
+                  <span>{services.action}</span>
+                  <Icon name="next" />
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* ============================================================ contact */}
+    <section class="scene contact" id="contact" data-scene data-live aria-labelledby="contact-title">
+      <div class="contact__stage" data-pointer style={`${contactVars};--one:${ways.length === 1 ? 1 : 0}`}>
+        {/* The portrait a second time: decoration, so it has no alternative text and the rig is hidden. */}
+        <div class="contact__rig" aria-hidden="true">
+          <div class="contact__set">
+            <span class="set__glow"></span>
+            <Reticle />
+            <span class="set__sweep"></span>
+          </div>
+          <Avatar
+            class="portrait"
+            size={640}
+            widths={[640, 960]}
+            sizes={contactSizes}
+            priority={false}
+            alt={noAlt}
+          />
+        </div>
+        <h2 class="contact__title" id="contact-title">
+          {contactLead && <span class="contact__q">{contactLead}</span>}{' '}
+          <span class:list={['contact__big', contactBig.length > 16 && 'contact__big--long']}>
+            {contactBig}
+          </span>
+        </h2>
+        {ways.length > 0 && (
+          <div class:list={['ways', ways.length === 1 && 'ways--one']}>
+            {ways.map((way) => (
+              <div class="way">
+                <h3 class="way__title">{way.title}</h3>
+                <p class="way__body">{way.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <p class="contact__where">{contact.where}</p>
+        <ul class="contact__actions">
+          <li>
+            <a class="btn btn--primary" href={`mailto:${profile.email}`}>
+              <span>{contact.actions.email}</span>
+            </a>
+          </li>
+          <li>
+            <a class="btn btn--ghost" href={profile.links.linkedin} rel="noopener noreferrer" target="_blank">
+              <span>{contact.actions.linkedin}</span>
+            </a>
+          </li>
+          <li>
+            <a class="btn btn--ghost" href={profile.links.github} rel="noopener noreferrer" target="_blank">
+              <span>{contact.actions.github}</span>
+            </a>
+          </li>
+          <li>
+            <a class="btn btn--ghost" href={profile.cv.href} download={profile.cv.download}>
+              <span>{contact.actions.cv}</span>
+              <Icon name="down" />
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="foot__copy">{footer.copyright}</p>
+    <ul class="foot__links">
+      <li>
+        <a href={profile.links.linkedin} rel="noopener noreferrer" target="_blank">
+          {contact.actions.linkedin}
+        </a>
+      </li>
+      <li>
+        <a href={profile.links.github} rel="noopener noreferrer" target="_blank">
+          {contact.actions.github}
+        </a>
+      </li>
+    </ul>
+  </footer>
+</Base>
+
+<script>
+  import '@/scripts/kit';
+  import './main';
+</script>

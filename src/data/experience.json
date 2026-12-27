@@ -1,0 +1,71 @@
+[
+  {
+    "dates": "Jan 2025 – Present",
+    "role": "Senior Software Engineer, Frontend",
+    "org": "The Reward Store",
+    "about": "Rewards platform",
+    "url": "https://www.therewardstore.com",
+    "current": true,
+    "summary": "I lead frontend architecture for several products on one shared platform, and maintain the rules and checks that other frontend contributors work under. I started 25 of the 31 active frontend repositories and wrote about six in ten of the commits merged to them in the last year.",
+    "highlights": [
+      "Designed the micro-frontend platform and the multi-brand design system, and started two of the product apps.",
+      "Built the first version of the shared checkout and its payment routing in 2025."
+    ],
+    "stack": [
+      "React 19",
+      "TypeScript",
+      "Rspack",
+      "Module Federation",
+      "Tailwind CSS v4",
+      "Capacitor",
+      "Playwright"
+    ]
+  },
+  {
+    "dates": "Jul 2023 – Jan 2025",
+    "role": "Software Engineer",
+    "org": "Ripple Street",
+    "about": "Marketing platform",
+    "url": "https://www.ripplestreet.com",
+    "summary": "I worked on a React web platform built on Module Federation micro-frontends with GraphQL, and on React Native apps.",
+    "highlights": [
+      "Kept lists current without refetching, using Apollo cache updates and optimistic responses.",
+      "Shipped the React Native apps to both stores.",
+      "Owned core features and removed redundant code, cutting bundle size by 20%."
+    ],
+    "stack": ["React Native", "React", "Module Federation", "Apollo Client", "AWS AppSync", "TypeScript"]
+  },
+  {
+    "dates": "Apr 2022 – Jul 2023",
+    "role": "Senior Software Engineer",
+    "org": "Squash Apps",
+    "about": "Fintech and workplace solutions",
+    "summary": "I led a team of two engineers delivering payment apps for web, iOS and Android.",
+    "highlights": [
+      "Built an offline-capable desk-booking app for iOS and Android in React Native.",
+      "Managed two projects, for a US client and an Australian client, across time zones."
+    ],
+    "stack": ["React Native", "React", "Next.js", "Redux", "TypeScript"]
+  },
+  {
+    "dates": "Oct 2021 – Mar 2022",
+    "role": "Frontend Developer",
+    "org": "Zita.ai",
+    "about": "AI recruitment platform",
+    "url": "https://www.zita.ai",
+    "summary": "I owned the whole frontend of an AI CV-evaluation platform, from UI/UX to production.",
+    "highlights": [
+      "Streamlined the evaluation flow, cutting candidate selection time by 50% against the manual process."
+    ],
+    "stack": ["React", "Redux", "TypeScript", "Storybook"]
+  },
+  {
+    "dates": "May 2020 – Oct 2021",
+    "role": "Frontend Developer",
+    "org": "ShopUp",
+    "about": "E-commerce platform for retailers",
+    "summary": "I built an npm component library that standardised UI across projects.",
+    "highlights": ["Designed and implemented the product-management interface for the retailer catalogue."],
+    "stack": ["React Native", "TypeScript", "styled-components", "Storybook"]
+  }
+]

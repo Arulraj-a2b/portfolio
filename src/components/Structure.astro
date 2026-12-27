@@ -1,0 +1,309 @@
+---
+/**
+ * The page with every piece of content and no look applied: the content contract.
+ *
+ * A design may arrange, split for animation, repeat or decorate this content in any way, but every
+ * piece of text rendered here must also be on the design's page. `yarn check:content` builds this
+ * page (the internal `_contract` design) and compares each design against it, so a design that drops
+ * a sentence, a skill or a role fails the check.
+ *
+ * Section order: hero, About, How I work with AI, Selected work (with its numbers), Experience with
+ * Education and languages, Skills, Work with me (only while it is switched on), Contact, footer.
+ *
+ * Rules for this file: every separate piece of content sits in its own element (never two values
+ * joined with punctuation in one text node), and the lists and number tiles the CV comparison reads
+ * are marked with data-check. Every number tile is marked, the ones under "How I work with AI"
+ * included, so no tile reaches the page without CV text behind it (checks/facts.json).
+ */
+import Base from '@/layouts/Base.astro';
+import Avatar from '@/components/Avatar.astro';
+import type { DesignMeta } from '@/designs/types';
+import { profile } from '@/data/profile';
+import {
+  about,
+  ai,
+  contact,
+  cta,
+  education,
+  experience,
+  footer,
+  menuLabel,
+  nav,
+  services,
+  skills,
+  status,
+  tech,
+  work,
+} from '@/data/content';
+
+interface Props {
+  design: DesignMeta;
+}
+const { design } = Astro.props;
+const [before, after] = profile.headline.split(profile.headlineAccent);
+---
+
+<Base design={design}>
+  <header>
+    <a href="#top">{profile.short}</a>
+    {/*
+      The name of the button that opens this navigation on a small screen. It is an attribute here, not
+      text, so a design without such a button owes nothing; a design that has one takes its text or its
+      accessible name from `menuLabel`.
+    */}
+    <nav aria-label="Primary" data-menu-label={menuLabel}>
+      <ul>
+        {nav.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <a href={profile.cv.href} download={profile.cv.download}>
+      {cta.primary}
+    </a>
+  </header>
+
+  <main id="main">
+    <section id="top" aria-labelledby="hero-title">
+      <Avatar />
+      <p>{profile.name}</p>
+      <p>{profile.role}</p>
+      <p>{profile.roleAlt}</p>
+      <h1 id="hero-title">
+        <span>{before}</span>
+        <em>{profile.headlineAccent}</em>
+        <span>{after}</span>
+      </h1>
+      <p>{profile.headlineShort}</p>
+      <p>{profile.lede}</p>
+      <p>
+        <a href={profile.cv.href} download={profile.cv.download}>
+          {cta.primary}
+        </a>
+        <a href="#contact">{cta.secondary}</a>
+      </p>
+      {status && <p>{status}</p>}
+      <p>{profile.location}</p>
+      <p>{profile.timezone}</p>
+      <ul aria-label="Technologies">
+        {tech.map((t) => (
+          <li data-check="skill">{t}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="about" aria-labelledby="about-title">
+      <h2 id="about-title">{about.title}</h2>
+      {about.paragraphs.map((p) => (
+        <p>{p}</p>
+      ))}
+      <h3>{about.strengthsTitle}</h3>
+      <ul>
+        {about.strengths.map((s) => (
+          <li data-check="strength">{s}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="ai" aria-labelledby="ai-title">
+      <h2 id="ai-title">{ai.title}</h2>
+      <p>{ai.intro}</p>
+      <ol>
+        {ai.principles.map((p) => (
+          <li>
+            <h3>{p.title}</h3>
+            <p>{p.body}</p>
+          </li>
+        ))}
+      </ol>
+      <dl>
+        {ai.facts.map((f) => (
+          <div data-check="tile">
+            <dt>{f.value}</dt>
+            <dd>{f.label}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section id="work" aria-labelledby="work-title">
+      <h2 id="work-title">{work.title}</h2>
+      <p>{work.intro}</p>
+      <h3>{work.numbersTitle}</h3>
+      <dl>
+        {work.numbers.map((n) => (
+          <div data-check="tile">
+            <dt>{n.value}</dt>
+            <dd>{n.label}</dd>
+          </div>
+        ))}
+      </dl>
+      {work.cases.map((c) => (
+        <article>
+          <p>{c.tag}</p>
+          <h3>{c.title}</h3>
+          <p>{c.body}</p>
+          <dl>
+            {c.facts.map((f) => (
+              <div data-check="tile">
+                <dt>{f.value}</dt>
+                <dd>{f.label}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul aria-label="Built with">
+            {c.stack.map((s) => (
+              <li data-check="skill">{s}</li>
+            ))}
+          </ul>
+        </article>
+      ))}
+      <ul>
+        {work.more.map((row) => (
+          <li>
+            <h3>{row.title}</h3>
+            <p>{row.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="experience" aria-labelledby="experience-title">
+      <h2 id="experience-title">{experience.title}</h2>
+      <p>{experience.intro}</p>
+      <ol>
+        {experience.roles.map((r) => (
+          <li>
+            <p>{r.dates}</p>
+            <h3>{r.role}</h3>
+            <p>{r.url ? <a href={r.url}>{r.org}</a> : <span>{r.org}</span>}</p>
+            <p>{r.about}</p>
+            <p>{r.summary}</p>
+            <ul>
+              {r.highlights.map((h) => (
+                <li>{h}</li>
+              ))}
+            </ul>
+            <ul aria-label="Built with">
+              {r.stack.map((s) => (
+                <li data-check="stack" data-org={r.org}>
+                  {s}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+
+      <h3>{education.title}</h3>
+      <ul>
+        {education.schools.map((s) => (
+          <li>
+            <b>{s.award}</b>
+            <span>{s.school}</span>
+            <span>{s.place}</span>
+            <span>{s.years}</span>
+          </li>
+        ))}
+      </ul>
+      <h3>{education.languagesTitle}</h3>
+      <ul>
+        {education.languages.map((l) => (
+          <li>{l}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="skills" aria-labelledby="skills-title">
+      <h2 id="skills-title">{skills.title}</h2>
+      {skills.groups.map((g) => (
+        <div>
+          <h3>{g.name}</h3>
+          {g.note && <p>{g.note}</p>}
+          <ul>
+            {g.items.map((item) => (
+              <li data-check="skill">{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+
+    {services && (
+      <section id="services" aria-labelledby="services-title">
+        <h2 id="services-title">{services.title}</h2>
+        <p>{services.intro}</p>
+        <ul>
+          {services.offers.map((offer) => (
+            <li>
+              <h3>{offer.title}</h3>
+              <p>{offer.body}</p>
+              <p>{offer.proof}</p>
+            </li>
+          ))}
+        </ul>
+        {services.projects.length > 0 && (
+          <>
+            <h3>{services.projectsTitle}</h3>
+            <ul>
+              {services.projects.map((project) => (
+                <li>
+                  <h4>{project.title}</h4>
+                  <p>{project.body}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <h3>{services.workingTitle}</h3>
+        <ul>
+          {services.working.map((line) => (
+            <li>{line}</li>
+          ))}
+        </ul>
+        <p>
+          <a href="#contact">{services.action}</a>
+        </p>
+      </section>
+    )}
+
+    <section id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">{contact.title}</h2>
+      {contact.roles && (
+        <div>
+          <h3>{contact.roles.title}</h3>
+          <p>{contact.roles.body}</p>
+        </div>
+      )}
+      {contact.projects && (
+        <div>
+          <h3>{contact.projects.title}</h3>
+          <p>{contact.projects.body}</p>
+        </div>
+      )}
+      <p>{contact.where}</p>
+      <p>
+        <a href={`mailto:${profile.email}`}>{contact.actions.email}</a>
+        <a href={profile.links.linkedin} rel="noopener noreferrer" target="_blank">
+          {contact.actions.linkedin}
+        </a>
+        <a href={profile.links.github} rel="noopener noreferrer" target="_blank">
+          {contact.actions.github}
+        </a>
+        <a href={profile.cv.href} download={profile.cv.download}>
+          {contact.actions.cv}
+        </a>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>{footer.copyright}</p>
+  </footer>
+</Base>
+
+<script>
+  import '@/scripts/kit';
+</script>

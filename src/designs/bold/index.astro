@@ -1,0 +1,1212 @@
+---
+/**
+ * "Bold and colourful": a sticker-bombed pop poster.
+ *
+ * The portrait springs out of a yellow disc on a spinning starburst, circled by stickers. Loud colour
+ * blocks carry the claims (the statement, working with AI, the work and its numbers, working with
+ * clients, contact); cream paper with ink rules carries the reading (about, experience, skills).
+ *
+ * No count sits in the hero: the numbers are stickers and tiles beside the work they describe.
+ *
+ * Every word comes from src/data. Anything that differs per item (an illustration, a colour, a shape) is
+ * chosen by the item's position, never by its text, so the copy can change without touching this file.
+ */
+import Base from '@/layouts/Base.astro';
+import Avatar from '@/components/Avatar.astro';
+import type { DesignMeta } from '@/designs/types';
+import { profile } from '@/data/profile';
+import {
+  about,
+  ai,
+  contact,
+  cta,
+  education,
+  experience,
+  footer,
+  menuLabel,
+  nav,
+  services,
+  skills,
+  status,
+  tech,
+  work,
+} from '@/data/content';
+import PortraitCopy from './PortraitCopy.astro';
+import Sprite from './Sprite.astro';
+import meta from './design.json';
+import display from './display-advances.json';
+import displayFont from './fonts/bricolage-grotesque.woff2?url';
+import textFont from './fonts/dm-sans.woff2?url';
+import './style.css';
+
+/* Words --------------------------------------------------------------------- */
+
+/** A title with its last word set apart: that word carries the sticker highlight. */
+const lastWord = (text: string): { head: string; tail: string } => {
+  const at = text.trimEnd().lastIndexOf(' ');
+  return at === -1 ? { head: '', tail: text } : { head: text.slice(0, at + 1), tail: text.slice(at + 1) };
+};
+
+/** A text cut into its sentences. Nothing is lost: joined again, the pieces are the text. */
+const sentencesOf = (text: string): string[] => {
+  const found = text.match(/[^.!?]+[.!?]+(?:\s+|$)/g) ?? [];
+  return found.join('') === text ? found : [text];
+};
+
+/** A title whose short closing sentence carries the highlight; failing that, its last word. */
+const closing = (text: string): { head: string; tail: string } => {
+  const sentences = text.match(/[^.!?]+[.!?]+/g) ?? [];
+  const last = (sentences[sentences.length - 1] ?? '').trim();
+  if (sentences.length > 1 && last.length <= 14 && text.trimEnd().endsWith(last)) {
+    return { head: text.slice(0, text.lastIndexOf(last)), tail: last };
+  }
+  return lastWord(text);
+};
+
+/** Breaks a line into `count` rows of whole words, keeping the longest row as short as possible. */
+function rows(text: string, count: number): string[][] {
+  const words = text.split(/\s+/).filter(Boolean);
+  let best: string[][] = [words];
+  let bestLength = Infinity;
+  const walk = (from: number, left: number, done: string[][]): void => {
+    if (left === 1) {
+      const all = [...done, words.slice(from)];
+      const longest = Math.max(...all.map((row) => row.join(' ').length));
+      if (longest < bestLength) {
+        bestLength = longest;
+        best = all;
+      }
+      return;
+    }
+    for (let to = from + 1; to <= words.length - (left - 1); to++) {
+      walk(to, left - 1, [...done, words.slice(from, to)]);
+    }
+  };
+  walk(0, Math.max(1, Math.min(count, words.length)), []);
+  return best;
+}
+
+type Piece = { text: string; mark?: number };
+/**
+ * Splits a paragraph around the first use of each phrase, so the phrase can carry a highlighter mark.
+ * Punctuation that follows a phrase stays inside the mark: the page's text keeps its exact spacing.
+ */
+function marked(text: string, phrases: readonly string[]): Piece[] {
+  let pieces: Piece[] = [{ text }];
+  phrases.forEach((phrase, mark) => {
+    pieces = pieces.flatMap((piece) => {
+      const at = piece.mark === undefined && phrase ? piece.text.indexOf(phrase) : -1;
+      if (at === -1 || (at > 0 && !/\s/.test(piece.text.charAt(at - 1)))) return [piece];
+      let end = at + phrase.length;
+      while (end < piece.text.length && !/\s/.test(piece.text.charAt(end))) end++;
+      return [
+        { text: piece.text.slice(0, at) },
+        { text: piece.text.slice(at, end), mark },
+        { text: piece.text.slice(end) },
+      ].filter((part) => part.text);
+    });
+  });
+  return pieces;
+}
+
+/** The whole number inside a value such as "~460" or "45+". */
+const digits = (value: string): number => Number.parseInt(value.replace(/\D/g, ''), 10) || 0;
+const times = (count: number): number[] => Array.from({ length: Math.max(0, count) }, (_, i) => i);
+/** The length of the longest word: what decides how wide a narrow sticker has to be. */
+const longestWord = (text: string): number => Math.max(1, ...text.split(/\s+/).map((word) => word.length));
+
+/**
+ * How wide a text is in the display face, in ems of its font size: the sum of its characters' own widths
+ * (display-advances.json, measured from the font file by tools/measure-display.mjs) and the hair of
+ * tracking headlines are set with. Kerning is left out, so the answer errs a little on the wide side.
+ */
+const advances: Record<string, number> = display.advance;
+const emWidth = (text: string): number =>
+  [...text].reduce((sum, char) => sum + (advances[char] ?? display.fallback) + 6, 0) / display.unitsPerEm;
+/** Characters that rise above the lower-case height. */
+const TALL = /[A-Zbdfhijklt0-9!?'"‘’“”()[\]{}|/\\&%$#@§£€]/;
+/** Where the last tall character of a text ends, in ems from its start: 0 if it has none. */
+const tallEnd = (text: string): number => {
+  const chars = [...text];
+  let at = chars.length - 1;
+  while (at >= 0 && !TALL.test(chars[at] ?? '')) at--;
+  return at === -1 ? 0 : emWidth(chars.slice(0, at + 1).join(''));
+};
+
+/* Hero ---------------------------------------------------------------------- */
+
+// The short headline is the page's main heading, on three rows; its last word is the sticker.
+const heroRows = rows(profile.headlineShort, 3);
+const heroLead = heroRows.slice(0, -1).map((row) => row.join(' '));
+const heroLast = heroRows[heroRows.length - 1] ?? [];
+const heroTail = { head: heroLast.slice(0, -1).join(' '), word: heroLast[heroLast.length - 1] ?? '' };
+// Where each row ends, in ems from the left edge of the headline. The last row ends in the sticker,
+// which is wider than its word (padding, border, shadow, tilt) and tall.
+const STICKER = 0.6;
+const heroEnds = heroRows.map((row, i) =>
+  i === heroRows.length - 1
+    ? emWidth(
+        row
+          .slice(0, -1)
+          .map((word) => `${word} `)
+          .join(''),
+      ) +
+      emWidth(heroTail.word) +
+      STICKER
+    : emWidth(row.join(' ')),
+);
+// The type is drawn for rows of up to 4.75 em: what the column beside the portrait holds on the widest
+// screens. A headline with a longer row scales down as a whole instead of running into the portrait.
+const HERO_ROOM = 4.75;
+const heroFit = Math.min(1, HERO_ROOM / Math.max(...heroEnds));
+// The round seal is placed clear of the first two rows, whatever the words are: from where they end,
+// and from where the last tall letter of the second row ends.
+const row1 = heroEnds[0] ?? 0;
+const row2 = heroEnds[1] ?? 0;
+const row2Tall = heroRows.length === 2 ? row2 : tallEnd((heroRows[1] ?? []).join(' '));
+const heroStyle = [
+  heroFit < 1 ? `--hero-fit:${heroFit.toFixed(3)}` : '',
+  `--row1:${row1.toFixed(2)}`,
+  `--row2:${row2.toFixed(2)}`,
+  `--row2t:${row2Tall.toFixed(2)}`,
+  `--rows12:${Math.max(row1, row2).toFixed(2)}`,
+]
+  .filter(Boolean)
+  .join(';');
+
+// The long headline is the statement on the blue band under the hero. Its accent is the sticker;
+// punctuation that follows the accent rides on the sticker with it.
+const statement: { before: string; accent: string; after: string } = {
+  before: profile.headline,
+  accent: '',
+  after: '',
+};
+const accentAt = profile.headlineAccent ? profile.headline.indexOf(profile.headlineAccent) : -1;
+if (accentAt !== -1) {
+  let end = accentAt + profile.headlineAccent.length;
+  while (end < profile.headline.length && !/\s/.test(profile.headline.charAt(end))) end++;
+  statement.before = profile.headline.slice(0, accentAt);
+  statement.accent = profile.headline.slice(accentAt, end);
+  statement.after = profile.headline.slice(end);
+}
+// The last word of the statement carries the point a shape hangs from (see .tail in the styles).
+const statementAfter = lastWord(statement.after);
+
+// Two titles run round the seal. The type shrinks if either title grows, so the ring never overlaps itself.
+const sealLong = `${profile.role} * ${profile.roleAlt} *`;
+const sealShort = `${profile.roleAlt} * ${profile.roleAlt} *`;
+const sealSize = (text: string, max: number): number =>
+  Math.min(max, Math.floor(452 / (0.455 * text.length)));
+
+// The second title is the round sticker on the portrait, one word to a row.
+const altWords = profile.roleAlt.split(/\s+/).filter(Boolean);
+
+/**
+ * One portrait file for phones and tablets, a larger one for desktop screens with dense pixels. The
+ * lengths are steering values, not the drawn size: they make every phone pick the 640 px file.
+ */
+const portrait = { widths: [640, 960], sizes: '(min-width: 960px) 640px, 213px' };
+
+/* Sections ------------------------------------------------------------------ */
+
+/** Columns for a drawing with one dot for each thing counted: five full rows if they come out even, else four. */
+const dotColumns = (count: number): number => Math.max(1, Math.ceil(count / (count % 5 === 0 ? 5 : 4)));
+
+const tileArt = ['apps', 'dots', 'matrix', 'check', 'six'] as const;
+const caseArt = ['blocks', 'pay', 'atoms'] as const;
+const rowShape = ['spark', 'dot', 'tri', 'burst', 'half', 'squig'] as const;
+
+const aiTitle = lastWord(ai.title);
+// The intro's closing sentence is its punchline: it leads into the rules, so it is set apart.
+const aiSentences = sentencesOf(ai.intro);
+const aiIntro =
+  aiSentences.length > 1
+    ? { lead: aiSentences.slice(0, -1).join(''), punch: aiSentences[aiSentences.length - 1] ?? '' }
+    : { lead: ai.intro, punch: '' };
+
+const workTitle = lastWord(work.title);
+const skillsTitle = lastWord(skills.title);
+const servicesTitle = services ? lastWord(services.title) : null;
+const talk = closing(contact.title);
+// The two ways in. Either can be switched off in the data: only the ones that exist are drawn.
+const ways = [contact.roles, contact.projects].filter(
+  (way): way is { title: string; body: string } => way !== null,
+);
+// Phrases the bio may share with the rest of the page. Where one appears, it gets a stroke of highlighter.
+const aboutMarks = [profile.headlineAccent, profile.employer, profile.location];
+const [aboutLead, ...aboutRest] = about.paragraphs;
+/** The year a role started in: the first four-digit number in its dates. */
+const startYear = (dates: string): string => (/\d{4}/.exec(dates) ?? [''])[0] ?? '';
+
+const elsewhere = [
+  { label: contact.actions.linkedin, href: profile.links.linkedin, external: true },
+  { label: contact.actions.github, href: profile.links.github, external: true },
+  { label: contact.actions.email, href: `mailto:${profile.email}`, external: false },
+];
+// Beside the hero buttons: the two profiles. Email is one step away, behind "get in touch".
+const profiles = elsewhere.filter((link) => link.external);
+---
+
+<Base design={meta as DesignMeta}>
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={textFont} crossorigin />
+
+  <Sprite />
+  <div class="progress" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="#top">
+        <span class="brand__mark" aria-hidden="true">
+          {profile.initials}
+        </span>
+        <span class="brand__name">{profile.short}</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <button class="nav__toggle" type="button" popovertarget="menu" aria-label={menuLabel}>
+          <span class="nav__bars" aria-hidden="true"></span>
+        </button>
+        <ul class="nav__list" id="menu" popover>
+          {nav.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <a class="btn btn--blue btn--sm bar__cv" href={profile.cv.href} download={profile.cv.download}>
+        <span class="btn__face">
+          {cta.primary}
+          <svg class="ico ico--down" aria-hidden="true">
+            <use href="#i-down"></use>
+          </svg>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    {/* ───────────────────────────────── Hero ───────────────────────────────── */}
+    <section class="hero" id="top" data-pointer data-scene aria-labelledby="hero-title" style={heroStyle}>
+      <div class="wrap hero__grid">
+        <p class="hero__id">
+          <strong class="nameplate">{profile.name}</strong>
+          <span class="hero__role">
+            {profile.role}
+            <span class="sr-only">, {profile.roleAlt}</span>
+          </span>
+        </p>
+
+        <div class="hero__titlewrap">
+          <h1 class="hero__title" id="hero-title">
+            {heroLead.map((line) => (
+              <>
+                <span class="line">{line}</span>{' '}
+              </>
+            ))}
+            <span class="line">
+              {heroTail.head && <>{heroTail.head} </>}
+              <span class="hl hl--hero">{heroTail.word}</span>
+            </span>
+          </h1>
+          <span class="seal" aria-hidden="true">
+            <svg class="seal__ring" viewBox="0 0 200 200">
+              <defs>
+                <path id="seal-arc" d="M100 27a73 73 0 1 1-.01 0"></path>
+              </defs>
+              <text class="seal__text seal__text--lg" style={`font-size:${sealSize(sealLong, 21)}px`}>
+                <textPath href="#seal-arc" textLength="452" lengthAdjust="spacing">
+                  {sealLong}
+                </textPath>
+              </text>
+              <text class="seal__text seal__text--sm" style={`font-size:${sealSize(sealShort, 24)}px`}>
+                <textPath href="#seal-arc" textLength="450" lengthAdjust="spacing">
+                  {sealShort}
+                </textPath>
+              </text>
+            </svg>
+            <span class="seal__core">{profile.initials}</span>
+          </span>
+        </div>
+
+        <p class="hero__lede">{profile.lede}</p>
+
+        <div class="hero__actions">
+          <div class="hero__cta">
+            <a class="btn btn--blue btn--lg" href={profile.cv.href} download={profile.cv.download}>
+              <span class="btn__face">
+                {cta.primary}
+                <svg class="ico ico--down" aria-hidden="true">
+                  <use href="#i-down"></use>
+                </svg>
+              </span>
+            </a>
+            <a class="btn btn--lg" href="#contact">
+              <span class="btn__face">
+                {cta.secondary}
+                <svg class="ico ico--right" aria-hidden="true">
+                  <use href="#i-right"></use>
+                </svg>
+              </span>
+            </a>
+          </div>
+          <ul class="hero__links">
+            {profiles.map((link) => (
+              <li>
+                <a class="tlink" href={link.href} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                  <svg class="ico" aria-hidden="true">
+                    <use href="#i-out" />
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="stage">
+          <div class="stage__tilt">
+            <div class="burst-wrap" aria-hidden="true">
+              <svg class="burst burst--shade" viewBox="-104 -104 208 208">
+                <use href="#s-rays"></use>
+              </svg>
+              <svg class="burst" viewBox="-104 -104 208 208">
+                <use href="#s-rays"></use>
+              </svg>
+            </div>
+
+            <div class="core">
+              <div class="disc" aria-hidden="true"></div>
+              <div class="pop">
+                <div class="cut">
+                  <svg class="cut__plate" viewBox="0 0 640 640" aria-hidden="true">
+                    <use class="cut__shadow" href="#s-cut"></use>
+                    <use class="cut__rim" href="#s-cut"></use>
+                  </svg>
+                  <Avatar class="cut__photo" widths={portrait.widths} sizes={portrait.sizes} />
+                </div>
+              </div>
+            </div>
+
+            <svg class="shape shape--a" aria-hidden="true">
+              <use href="#s-spark"></use>
+            </svg>
+            <svg class="shape shape--b" aria-hidden="true">
+              <use href="#s-spark"></use>
+            </svg>
+            <span class="shape shape--c" aria-hidden="true"></span>
+            <svg class="shape shape--d" aria-hidden="true">
+              <use href="#s-squig"></use>
+            </svg>
+            <svg class="shape shape--e" aria-hidden="true">
+              <use href="#s-tri"></use>
+            </svg>
+
+            {/* The second title, as a badge. Assistive technology reads it next to the first title. */}
+            <p
+              class="sticker sticker--alt"
+              aria-hidden="true"
+              style={`--w:${longestWord(profile.roleAlt)};--rows:${altWords.length}`}
+            >
+              <svg class="sticker__spark">
+                <use href="#s-spark"></use>
+              </svg>
+              {altWords.map((word) => (
+                <b>{word}</b>
+              ))}
+            </p>
+            <p class="sticker sticker--loc">
+              <i class="pin" aria-hidden="true"></i>
+              <span>
+                {profile.location}{' '}
+                <span class="sticker__sep" aria-hidden="true">
+                  ·
+                </span>{' '}
+                {profile.timezone}
+              </span>
+            </p>
+            {status && (
+              <p class="sticker sticker--status">
+                <i class="dot" aria-hidden="true" />
+                <span>{status}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* ───────────────────────────────── Tapes ───────────────────────────────── */}
+    <div class="tapes" data-scene data-pan>
+      <div class="tape tape--b" aria-hidden="true">
+        <div class="tape__track">
+          {times(3).map(() => (
+            <ul class="tape__group">
+              {[...tech].reverse().map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+      <div class="tape tape--a">
+        <div class="tape__track">
+          <ul class="tape__group" aria-label="Technologies">
+            {tech.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+          {times(2).map(() => (
+            <ul class="tape__group" aria-hidden="true">
+              {tech.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    {/* ─────────────────────────────── Statement ─────────────────────────────── */}
+    <div class="pitch block block--blue" data-scene>
+      <div class="wrap pitch__inner">
+        <p
+          class="statement"
+          data-reveal="title"
+          style={`--accent-ch:${Math.max(12, statement.accent.length)}`}
+        >
+          {statement.before}
+          {statement.accent && (
+            <span class="hl hl--yellow" data-reveal="stamp">
+              {statement.accent}
+            </span>
+          )}
+          {statementAfter.head}
+          <span class="tail">
+            {statementAfter.tail}
+            <span class="statement__end" aria-hidden="true">
+              <span class="deco deco--half" />
+            </span>
+          </span>
+        </p>
+        <div class="pitch__deco" aria-hidden="true">
+          <svg class="deco deco--burst">
+            <use href="#s-burst"></use>
+          </svg>
+          <svg class="deco deco--spark">
+            <use href="#s-spark"></use>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    {/* ───────────────────────────────── About ───────────────────────────────── */}
+    <section class="about block block--paper" id="about" data-scene aria-labelledby="about-title">
+      <div class="edge edge--wave" aria-hidden="true"></div>
+      <div class="wrap about__grid">
+        <header class="about__head">
+          {/* The shapes beside a title hang from the end of its last word (.head__end inside .tail), so
+              they follow the title whatever it says. */}
+          <h2 class="head__title" id="about-title" data-reveal="title">
+            <span class="tail">
+              <span class="hl hl--pink" data-reveal="stamp">
+                {about.title}
+              </span>
+              <span class="head__end" aria-hidden="true">
+                <svg class="head__deco head__deco--about">
+                  <use href="#s-spark" />
+                </svg>
+                <svg class="head__deco head__deco--about2">
+                  <use href="#s-squig" />
+                </svg>
+              </span>
+            </span>
+          </h2>
+        </header>
+
+        <div class="about__bio">
+          {aboutLead && (
+            <p class="about__lead" data-reveal="fade">
+              {marked(aboutLead, aboutMarks).map((piece) =>
+                piece.mark === undefined ? (
+                  piece.text
+                ) : (
+                  <mark class={`mk mk--${piece.mark}`}>{piece.text}</mark>
+                ),
+              )}
+            </p>
+          )}
+          {aboutRest.length > 0 && (
+            <div class="about__more" data-reveal="fade">
+              {aboutRest.map((paragraph) => (
+                <p>
+                  {marked(paragraph, aboutMarks).map((piece) =>
+                    piece.mark === undefined ? (
+                      piece.text
+                    ) : (
+                      <mark class={`mk mk--${piece.mark}`}>{piece.text}</mark>
+                    ),
+                  )}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div class="todo-wrap">
+          <svg class="todo__burst" aria-hidden="true">
+            <use href="#s-burst"></use>
+          </svg>
+          <div class="todo" data-reveal>
+            <h3 class="todo__title">{about.strengthsTitle}</h3>
+            <ul class="todo__list">
+              {about.strengths.map((strength, i) => (
+                <li style={`--i:${i}`}>
+                  <span class="tick" aria-hidden="true">
+                    <svg class="ico">
+                      <use href="#i-check" />
+                    </svg>
+                  </span>
+                  <span>{strength}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <svg class="todo__spark" aria-hidden="true">
+            <use href="#s-spark"></use>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    {/* ────────────────────────── How I work with AI ────────────────────────── */}
+    <section class="ai block block--ink" id="ai" data-scene aria-labelledby="ai-title">
+      <div class="edge edge--zig" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="ai__top">
+          <header class="ai__head">
+            <h2 class="head__title" id="ai-title" data-reveal="title">
+              {aiTitle.head}
+              <span class="hl hl--ai" data-reveal="stamp">
+                {aiTitle.tail}
+              </span>
+            </h2>
+            <p class="ai__intro" data-reveal="fade">
+              {aiIntro.lead}
+              {aiIntro.punch && <strong class="ai__punch">{aiIntro.punch}</strong>}
+            </p>
+          </header>
+
+          {/* The counts that used to circle the portrait live here, stuck on the section's own star. */}
+          <div class="ai__stage" data-pointer>
+            <svg class="ai__star ai__star--shade" aria-hidden="true">
+              <use href="#s-star"></use>
+            </svg>
+            <svg class="ai__star" aria-hidden="true">
+              <use href="#s-star"></use>
+            </svg>
+            <svg class="ai__bit ai__bit--a" aria-hidden="true">
+              <use href="#s-spark"></use>
+            </svg>
+            <svg class="ai__bit ai__bit--b" aria-hidden="true">
+              <use href="#s-spark"></use>
+            </svg>
+            <span class="ai__bit ai__bit--c" aria-hidden="true"></span>
+            <dl class="ai__facts">
+              {ai.facts.map((fact, i) => (
+                <div
+                  class={`fact fact--${i === 0 ? 0 : ((i - 1) % 2) + 1}`}
+                  data-reveal
+                  style={`--i:${i};--w:${longestWord(fact.label)}`}
+                >
+                  <dt>
+                    <span class="sr-only">{fact.value}</span>
+                    <span aria-hidden="true" data-n>
+                      {fact.value}
+                    </span>
+                  </dt>
+                  <dd>{fact.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+
+        <ol class="rules">
+          {ai.principles.map((principle, i) => (
+            <li class={`rule rule--${i % 6}`} data-reveal style={`--i:${i % 3}`}>
+              <span class="rule__no" aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3 class="rule__title">{principle.title}</h3>
+              <p class="rule__text">{principle.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    {/* ───────────────────────────────── Work ───────────────────────────────── */}
+    <section class="work block block--yellow" id="work" data-scene aria-labelledby="work-title">
+      <div class="edge edge--scallop" aria-hidden="true"></div>
+      <div class="wrap">
+        <header class="head">
+          <h2 class="head__title" id="work-title" data-reveal="title">
+            {workTitle.head}
+            <span class="hl hl--blue" data-reveal="stamp">
+              {workTitle.tail}
+            </span>
+          </h2>
+          <p class="head__intro" data-reveal="fade">
+            {work.intro}
+          </p>
+          <svg class="head__deco head__deco--work" aria-hidden="true">
+            <use href="#s-burst"></use>
+          </svg>
+        </header>
+
+        <div class="nums">
+          <h3 class="nums__title tab">{work.numbersTitle}</h3>
+          <dl class="tiles">
+            {work.numbers.map((n, i) => {
+              const art = tileArt[i % tileArt.length];
+              const count = digits(n.value);
+              return (
+                <div
+                  class={`tile tile--${i % 5}`}
+                  data-reveal
+                  style={`--i:${i}${art === 'matrix' ? `;--cols:${dotColumns(Math.min(count, 40))}` : ''}`}
+                >
+                  <dt class="tile__num" style={`--em:${emWidth(n.value).toFixed(3)}`}>
+                    <span class="sr-only">{n.value}</span>
+                    <span aria-hidden="true" data-n>
+                      {n.value}
+                    </span>
+                  </dt>
+                  <dd class="tile__label">
+                    <span class="tile__text">{n.label}</span>
+                    {art === 'apps' && (
+                      <span class="art art--apps" aria-hidden="true">
+                        {times(Math.min(count, 24)).map(() => (
+                          <i />
+                        ))}
+                      </span>
+                    )}
+                    {art === 'dots' && (
+                      <span class="art art--dots" aria-hidden="true">
+                        {times(Math.min(count, 12)).map(() => (
+                          <i />
+                        ))}
+                      </span>
+                    )}
+                    {art === 'matrix' && (
+                      <span class="art art--matrix" aria-hidden="true">
+                        {times(Math.min(count, 40)).map(() => (
+                          <i />
+                        ))}
+                      </span>
+                    )}
+                    {art === 'check' && (
+                      <span class="art art--check" aria-hidden="true">
+                        <svg class="ico">
+                          <use href="#i-check" />
+                        </svg>
+                      </span>
+                    )}
+                    {art === 'six' && (
+                      <span class="art art--six" aria-hidden="true">
+                        {times(Math.min(Math.max(count, 3), 6)).map(() => (
+                          <i />
+                        ))}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+
+        <div class="cases">
+          {work.cases.map((item, i) => {
+            const art = caseArt[i % caseArt.length];
+            const first = digits(item.facts[0]?.value ?? '');
+            return (
+              <article class={`case case--${i % 3}`} data-reveal style={`--i:${i}`}>
+                <div class="case__face">
+                  <div class="case__art" aria-hidden="true">
+                    {/* The drawing is laid out once, for a full-height band. A phone shows the same
+                        drawing scaled down into a shorter band (see .case__scene). */}
+                    <div class="case__scene">
+                      {art === 'blocks' && (
+                        <span class="blocks">
+                          {times(Math.min(Math.max(first, 6), 9)).map(() => (
+                            <i />
+                          ))}
+                        </span>
+                      )}
+                      {art === 'pay' && (
+                        <>
+                          <span class="paycard paycard--back" />
+                          <span class="paycard paycard--front">
+                            <i class="paycard__coin" />
+                            <i class="paycard__line" />
+                            <i class="paycard__line paycard__line--short" />
+                          </span>
+                          <span class="paytick">
+                            <svg class="ico">
+                              <use href="#i-check" />
+                            </svg>
+                          </span>
+                          <span class="paykinds">
+                            {times(Math.min(Math.max(first, 3), 8)).map(() => (
+                              <i />
+                            ))}
+                          </span>
+                        </>
+                      )}
+                      {art === 'atoms' && (
+                        <>
+                          <span class="atom atom--btn">
+                            <i />
+                          </span>
+                          <span class="atom atom--toggle">
+                            <i />
+                          </span>
+                          <span class="atom atom--check">
+                            <svg class="ico">
+                              <use href="#i-check" />
+                            </svg>
+                          </span>
+                          <span class="atom atom--slider">
+                            <i />
+                          </span>
+                          <span class="atom atom--swatches">
+                            <i />
+                            <i />
+                            <i />
+                            <i />
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div class="case__body">
+                    <p class="case__tag">{item.tag}</p>
+                    <h3 class="case__title">{item.title}</h3>
+                    <p class="case__text">{item.body}</p>
+                    <dl class="facts">
+                      {item.facts.map((fact) => (
+                        <div>
+                          <dt>{fact.value}</dt>
+                          <dd>{fact.label}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <ul class="stack" aria-label="Built with">
+                      {item.stack.map((name) => (
+                        <li>{name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <ul class="more">
+          {work.more.map((row, i) => (
+            <li class="more__row" data-reveal style={`--i:${i % 4}`}>
+              <svg class={`more__shape more__shape--${i % 6}`} aria-hidden="true">
+                <use href={`#s-${rowShape[i % rowShape.length]}`} />
+              </svg>
+              <h3 class="more__title">{row.title}</h3>
+              <p class="more__text">{row.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    {/* ────────────────────────────── Experience ────────────────────────────── */}
+    <section
+      class="experience block block--paper block--calm"
+      id="experience"
+      data-scene
+      aria-labelledby="experience-title"
+    >
+      <div class="edge edge--wave" aria-hidden="true"></div>
+      <div class="wrap">
+        <header class="head">
+          <h2 class="head__title" id="experience-title" data-reveal="title">
+            {experience.title}
+          </h2>
+          <p class="head__intro" data-reveal="fade">
+            {experience.intro}
+          </p>
+          <svg class="head__deco head__deco--exp" aria-hidden="true">
+            <use href="#s-spark"></use>
+          </svg>
+        </header>
+
+        <ol class="roles">
+          {experience.roles.map((role) => (
+            <li class:list={['role', role.current && 'role--now']} data-reveal>
+              <div class="role__when">
+                {startYear(role.dates) && (
+                  <b class="role__year" aria-hidden="true">
+                    {startYear(role.dates)}
+                  </b>
+                )}
+                <p class="role__dates">
+                  <span>{role.dates}</span>
+                  {role.current && <i class="now" aria-hidden="true" />}
+                </p>
+              </div>
+              <div class="role__main">
+                <h3 class="role__title">{role.role}</h3>
+                <p class="role__org">
+                  {role.url ? (
+                    <a class="role__link" href={role.url} target="_blank" rel="noopener noreferrer">
+                      <span class="role__name">{role.org}</span>
+                      <svg class="ico" aria-hidden="true">
+                        <use href="#i-out" />
+                      </svg>
+                    </a>
+                  ) : (
+                    <b>{role.org}</b>
+                  )}
+                  <span class="role__about">{role.about}</span>
+                </p>
+                <p class="role__summary">{role.summary}</p>
+              </div>
+              <div class="role__detail">
+                <ul class="role__wins">
+                  {role.highlights.map((line) => (
+                    <li>{line}</li>
+                  ))}
+                </ul>
+                <ul class="stack stack--role" aria-label="Built with">
+                  {role.stack.map((name) => (
+                    <li>{name}</li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div class="creds">
+          <div class="creds__group creds__group--schools">
+            <h3 class="tab">{education.title}</h3>
+            <ul class="schools">
+              {education.schools.map((school) => (
+                <li class="school" data-reveal>
+                  <span class="school__years">{school.years}</span>
+                  <b class="school__award">{school.award}</b>
+                  <span class="school__where">
+                    <span>{school.school}</span>
+                    <span class="school__place">
+                      <i class="pin" aria-hidden="true" />
+                      <span>{school.place}</span>
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div class="creds__group creds__group--langs">
+            <h3 class="tab">{education.languagesTitle}</h3>
+            <ul class="langs" data-reveal>
+              {education.languages.map((language) => (
+                <li>{language}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* ──────────────────────────────── Skills ──────────────────────────────── */}
+    <section
+      class="skills block block--paper block--calm"
+      id="skills"
+      data-scene
+      aria-labelledby="skills-title"
+    >
+      <div class="edge edge--scallop" aria-hidden="true"></div>
+      <div class="wrap">
+        <header class="head head--solo">
+          <h2 class="head__title" id="skills-title" data-reveal="title">
+            {skillsTitle.head}
+            <span class="tail">
+              {skillsTitle.tail}
+              <span class="head__end" aria-hidden="true">
+                <svg class="head__deco head__deco--skills">
+                  <use href="#s-burst" />
+                </svg>
+              </span>
+            </span>
+          </h2>
+          <span class="head__cluster" aria-hidden="true">
+            <svg class="head__deco head__deco--skills2">
+              <use href="#s-spark"></use>
+            </svg>
+            <span class="head__deco head__deco--skills3"></span>
+          </span>
+        </header>
+
+        <div class="clusters">
+          {skills.groups.map((group, i) => (
+            <div
+              class={`cluster cluster--${i % 7}`}
+              data-reveal="scatter"
+              style={`--n:${Math.min(12, Math.max(3, group.items.length))}`}
+            >
+              <h3 class="cluster__name tab">{group.name}</h3>
+              <ul class="pills">
+                {group.items.map((item, j) => (
+                  <li style={`--j:${Math.min(j, 12)}`}>{item}</li>
+                ))}
+              </ul>
+              {group.note && <p class="cluster__note">{group.note}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    {/* ────────────────────────────── Work with me ────────────────────────────── */}
+    {services && servicesTitle && (
+      <section class="services block block--mint" id="services" data-scene aria-labelledby="services-title">
+        <div class="edge edge--zig" aria-hidden="true" />
+        <div class="wrap">
+          <header class="head">
+            <h2 class="head__title" id="services-title" data-reveal="title">
+              {servicesTitle.head}
+              <span class="hl hl--me" data-reveal="stamp">
+                {servicesTitle.tail}
+              </span>
+            </h2>
+            <p class="head__intro" data-reveal="fade">
+              {services.intro}
+            </p>
+            {/* On a phone the way to start is four screens further down, at the foot of the last card:
+                it is offered here too. */}
+            <p class="svc__jump">
+              <a class="btn btn--sm" href="#contact">
+                <span class="btn__face">
+                  {services.action}
+                  <svg class="ico ico--right" aria-hidden="true">
+                    <use href="#i-right" />
+                  </svg>
+                </span>
+              </a>
+            </p>
+            <svg class="head__deco head__deco--svc" aria-hidden="true">
+              <use href="#s-burst" />
+            </svg>
+          </header>
+
+          {/* Each offer is a ticket: what is on offer, and on the stub the work that proves it. */}
+          <ul class="offers">
+            {services.offers.map((offer, i) => (
+              <li class="offer" data-reveal style={`--i:${i % 3}`}>
+                <h3 class="offer__title">{offer.title}</h3>
+                <p class="offer__text">{offer.body}</p>
+                <p class="offer__proof">
+                  <span class="tick" aria-hidden="true">
+                    <svg class="ico">
+                      <use href="#i-check" />
+                    </svg>
+                  </span>
+                  <span>{offer.proof}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <div class:list={['svc', services.projects.length === 0 && 'svc--solo']}>
+            {services.projects.length > 0 && (
+              <div class="svc__projects">
+                <h3 class="tab">{services.projectsTitle}</h3>
+                <ul class="projects">
+                  {services.projects.map((project) => (
+                    <li class="project" data-reveal>
+                      <h4 class="project__title">{project.title}</h4>
+                      <p class="project__text">{project.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div class="todo svc__working" data-reveal>
+              <h3 class="todo__title">{services.workingTitle}</h3>
+              <ul class="todo__list">
+                {services.working.map((line, i) => (
+                  <li style={`--i:${i}`}>
+                    <span class="tick" aria-hidden="true">
+                      <svg class="ico">
+                        <use href="#i-check" />
+                      </svg>
+                    </span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="svc__action">
+                <a class="btn btn--yellow btn--xl" href="#contact">
+                  <span class="btn__face">
+                    {services.action}
+                    <svg class="ico ico--right" aria-hidden="true">
+                      <use href="#i-right" />
+                    </svg>
+                  </span>
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* ──────────────────────────────── Contact ──────────────────────────────── */}
+    <section
+      class:list={['contact', 'block', 'block--coral', !status && 'contact--quiet']}
+      id="contact"
+      data-scene
+      aria-labelledby="contact-title"
+    >
+      <div class="contact__rays" aria-hidden="true"></div>
+      <div class="wrap contact__inner">
+        <div class="contact__lead" style={`--chars:${Math.min(14, Math.max(8, contact.title.length))}`}>
+          <div class="contact__face" aria-hidden="true" data-reveal>
+            <svg class="contact__plate" viewBox="0 0 640 640">
+              <use href="#s-cut"></use>
+            </svg>
+            <PortraitCopy class="contact__photo" widths={portrait.widths} sizes={portrait.sizes} />
+          </div>
+          <h2 class="contact__title" id="contact-title" data-reveal="title">
+            {talk.head}
+            <span class="hl hl--talk" data-reveal="stamp">
+              {talk.tail}
+            </span>
+          </h2>
+        </div>
+        {ways.length > 0 && (
+          <div class="ways">
+            {ways.map((way, i) => (
+              <div class={`way way--${i % 2}`} data-reveal style={`--i:${i}`}>
+                <h3 class="way__title tab">{way.title}</h3>
+                <p class="way__text">{way.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <p class="contact__where" data-reveal>
+          <i class="pin" aria-hidden="true"></i>
+          <span>{contact.where}</span>
+        </p>
+        <ul class="contact__actions">
+          <li class="contact__main" data-reveal style="--i:1">
+            <a class="btn btn--yellow btn--xl" href={`mailto:${profile.email}`}>
+              <span class="btn__face">
+                {contact.actions.email}
+                <svg class="ico ico--right" aria-hidden="true">
+                  <use href="#i-right"></use>
+                </svg>
+              </span>
+            </a>
+          </li>
+          <li data-reveal style="--i:2">
+            <a class="btn btn--xl" href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">
+              <span class="btn__face">
+                {contact.actions.linkedin}
+                <svg class="ico ico--out" aria-hidden="true">
+                  <use href="#i-out"></use>
+                </svg>
+              </span>
+            </a>
+          </li>
+          <li data-reveal style="--i:3">
+            <a class="btn btn--xl" href={profile.links.github} target="_blank" rel="noopener noreferrer">
+              <span class="btn__face">
+                {contact.actions.github}
+                <svg class="ico ico--out" aria-hidden="true">
+                  <use href="#i-out"></use>
+                </svg>
+              </span>
+            </a>
+          </li>
+          <li class="contact__main" data-reveal style="--i:4">
+            <a class="btn btn--xl" href={profile.cv.href} download={profile.cv.download}>
+              <span class="btn__face">
+                {contact.actions.cv}
+                <svg class="ico ico--down" aria-hidden="true">
+                  <use href="#i-down"></use>
+                </svg>
+              </span>
+            </a>
+          </li>
+        </ul>
+        <svg class="contact__shape contact__shape--a" aria-hidden="true">
+          <use href="#s-spark"></use>
+        </svg>
+        <svg class="contact__shape contact__shape--b" aria-hidden="true">
+          <use href="#s-burst"></use>
+        </svg>
+        <svg class="contact__shape contact__shape--c" aria-hidden="true">
+          <use href="#s-squig"></use>
+        </svg>
+      </div>
+      {status && (
+        <div class="tape tape--status" aria-hidden="true">
+          <div class="tape__track">
+            {times(3).map(() => (
+              <ul class="tape__group">
+                {times(3).map(() => (
+                  <li>{status}</li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="edge edge--teeth" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="footer__mark" aria-hidden="true" style={`--chars:${Math.max(8, profile.name.length)}`}>
+        {profile.name}
+      </p>
+      <div class="footer__row">
+        <p class="footer__copy">{footer.copyright}</p>
+        <ul class="footer__links">
+          {elsewhere.map((link) => (
+            <li>
+              <a
+                class="tlink"
+                href={link.href}
+                target={link.external ? '_blank' : undefined}
+                rel={link.external ? 'noopener noreferrer' : undefined}
+              >
+                {link.label}
+                <svg class="ico" aria-hidden="true">
+                  <use href={link.external ? '#i-out' : '#i-right'} />
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </footer>
+</Base>
+
+<script>
+  import '@/scripts/kit';
+  import './main';
+</script>

@@ -1,0 +1,221 @@
+---
+/**
+ * The document every page shares: head, social tags, structured data and the skip link.
+ *
+ * Nothing here is written by hand twice. Name, role, place and links come from profile.ts, the skills,
+ * languages, schools and employer from content.ts, and the title and description from site.ts, so the
+ * head cannot say something the page does not. No phone number and no email address is printed here.
+ * `node scripts/check-seo.mjs` fails a build in which any tag below is missing or out of step.
+ */
+import '@/styles/base.css';
+import type { DesignMeta } from '@/designs/types';
+import { site } from '@/data/site';
+import { profile } from '@/data/profile';
+import { contact, education, experience, skills, tech } from '@/data/content';
+
+interface Props {
+  /** The design rendering this page. It supplies the browser chrome colour and the colour scheme. */
+  design?: DesignMeta;
+  title?: string;
+  description?: string;
+  /**
+   * Pages that stay out of search results (the 404 page). They get no canonical address, no social
+   * tags and no structured data: those describe the home page only.
+   */
+  noindex?: boolean;
+}
+
+const { design, title = site.title, description = site.description, noindex = false } = Astro.props;
+const themeColor = design?.themeColor ?? '#06070d';
+const colorScheme = design?.colorScheme ?? 'dark';
+
+const absolute = (path: string) => new URL(path, site.url).href;
+/** The one address of the home page, with its closing slash, exactly as the sitemap lists it. */
+const home = absolute('/');
+const ogImage = absolute(site.ogImage.path);
+const portrait = absolute(site.portrait.path);
+const cv = absolute(profile.cv.href);
+const ogLocale = site.lang.replace('-', '_');
+
+// The last word of the name is the family name, the words before it the given name.
+const words = profile.name.trim().split(/\s+/);
+const givenName = words.length > 1 ? words.slice(0, -1).join(' ') : profile.name;
+const familyName = words.length > 1 ? words[words.length - 1] : undefined;
+
+/**
+ * When this build was made. astro.config.mjs sets the value once per build and gives the same instant
+ * to the sitemap, so `dateModified` here and `lastmod` there always agree.
+ */
+const buildTime = process.env.SITE_BUILD_TIME ?? new Date().toISOString();
+
+/**
+ * Topics for the structured data, taken from the lists the page shows: the technology strip, then
+ * every skills group in order. A group marked as working knowledge (backend), by a note or in its name,
+ * is left out, because a bare list cannot carry that qualifier. A version number is not a topic, so
+ * "React 19" counts as "React", and nothing is listed twice.
+ */
+const withoutVersion = (item: string) => item.replace(/\s+v?\d+(?:\.\d+)*$/, '');
+const topics = [
+  ...tech,
+  ...skills.groups
+    .filter((group) => !group.note && !/working knowledge/i.test(group.name))
+    .flatMap((group) => group.items),
+].map(withoutVersion);
+const knowsAbout = topics.filter(
+  (topic, index) => topics.findIndex((other) => other.toLowerCase() === topic.toLowerCase()) === index,
+);
+
+/** "Tamil (native)" is the language "Tamil": the level in brackets stays on the page. */
+const knowsLanguage = education.languages.map((entry) => ({
+  '@type': 'Language',
+  name: entry.replace(/\s*\([^)]*\)\s*$/, ''),
+}));
+
+/** The employer's public site, as the Experience section already links it. */
+const employerUrl = experience.roles.find((role) => role.org === profile.employer)?.url;
+
+const ids = {
+  person: `${home}#person`,
+  website: `${home}#website`,
+  page: `${home}#profilepage`,
+  portrait: `${home}#portrait`,
+};
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      // The site's name in search results comes from here: it is his name.
+      '@type': 'WebSite',
+      '@id': ids.website,
+      url: home,
+      name: profile.name,
+      inLanguage: site.lang,
+      publisher: { '@id': ids.person },
+    },
+    {
+      '@type': 'ProfilePage',
+      '@id': ids.page,
+      url: home,
+      name: site.title,
+      description: site.description,
+      inLanguage: site.lang,
+      isPartOf: { '@id': ids.website },
+      mainEntity: { '@id': ids.person },
+      primaryImageOfPage: { '@id': ids.portrait },
+      dateModified: buildTime,
+    },
+    {
+      '@type': 'Person',
+      '@id': ids.person,
+      name: profile.name,
+      givenName,
+      ...(familyName ? { familyName } : {}),
+      url: home,
+      image: {
+        '@type': 'ImageObject',
+        '@id': ids.portrait,
+        url: portrait,
+        contentUrl: portrait,
+        width: site.portrait.width,
+        height: site.portrait.height,
+        caption: profile.name,
+      },
+      // The title he holds, as on the CV. Never a title he is only open to.
+      jobTitle: profile.jobTitle,
+      description: site.description,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: profile.city,
+        addressRegion: profile.region,
+        addressCountry: profile.country,
+      },
+      worksFor: {
+        '@type': 'Organization',
+        name: profile.employer,
+        ...(employerUrl ? { url: employerUrl } : {}),
+      },
+      alumniOf: education.schools.map((school) => ({
+        '@type': 'EducationalOrganization',
+        name: school.school,
+        address: school.place,
+      })),
+      knowsAbout,
+      knowsLanguage,
+      sameAs: [profile.links.linkedin, profile.links.github],
+    },
+  ],
+};
+// "<" is escaped so the data can never close the script element early.
+const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
+    {!noindex && <link rel="canonical" href={home} />}
+    <meta name="author" content={profile.name} />
+    <meta name="theme-color" content={themeColor} />
+    <meta name="color-scheme" content={colorScheme} />
+    <meta name="format-detection" content="telephone=no" />
+
+    {!noindex && (
+      <>
+        <meta property="og:type" content="profile" />
+        <meta property="og:locale" content={ogLocale} />
+        <meta property="og:url" content={home} />
+        <meta property="og:site_name" content={profile.name} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:type" content={site.ogImage.type} />
+        <meta property="og:image:width" content={String(site.ogImage.width)} />
+        <meta property="og:image:height" content={String(site.ogImage.height)} />
+        <meta property="og:image:alt" content={site.ogImage.alt} />
+        <meta property="profile:first_name" content={givenName} />
+        {familyName && <meta property="profile:last_name" content={familyName} />}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImage} />
+        <meta name="twitter:image:alt" content={site.ogImage.alt} />
+      </>
+    )}
+
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/logo192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    {!noindex && (
+      <>
+        <link
+          rel="alternate"
+          type="application/pdf"
+          href={cv}
+          title={`${profile.name}: ${contact.actions.cv}`}
+        />
+        <link rel="me" href={profile.links.linkedin} />
+        <link rel="me" href={profile.links.github} />
+        {site.verification.google && (
+          <meta name="google-site-verification" content={site.verification.google} />
+        )}
+        {site.verification.bing && <meta name="msvalidate.01" content={site.verification.bing} />}
+      </>
+    )}
+
+    <slot name="head" />
+    {!noindex && <script is:inline type="application/ld+json" set:html={jsonLdText} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
+    <slot />
+  </body>
+</html>

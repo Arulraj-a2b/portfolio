@@ -1,0 +1,27 @@
+---
+/**
+ * The small line icons the design uses: "down" on CV downloads, "out" on links that leave the site,
+ * "next" on the link that leads on to the contact scene, "check" beside the proof on a ticket stub.
+ */
+interface Props {
+  name: 'down' | 'out' | 'next' | 'check';
+}
+const { name } = Astro.props;
+const paths = {
+  down: 'M8 2v8.5M4.2 7 8 10.8 11.8 7M3 13.5h10',
+  out: 'M5 11 11 5M6 5h5v5',
+  next: 'M2.5 8h10.5M9.2 4.2 13 8l-3.8 3.8',
+  check: 'M3 8.6 6.4 12 13 4.4',
+};
+---
+
+<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+  <path
+    d={paths[name]}
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  ></path>
+</svg>

@@ -1,0 +1,27 @@
+{
+  "_note": "Terms that must never reach the built site. `yarn check:content` searches every page, script, stylesheet, text and data file of a build for them, together with an optional git-ignored public-safe.private.json of the same shape. `always` and `whenIndependentHidden` ignore case; `exactWords` are matched exactly as written, in visible text only. Phone numbers are caught by a pattern (scripts/contact-patterns.mjs).",
+  "always": [
+    {
+      "term": "whatsapp",
+      "why": "phone contact is kept off the site"
+    },
+    {
+      "term": "wa.me",
+      "why": "phone contact is kept off the site"
+    },
+    {
+      "term": "singleton",
+      "why": "wiring phrase"
+    },
+    {
+      "term": "remote-url",
+      "why": "wiring phrase"
+    },
+    {
+      "term": "remote url",
+      "why": "wiring phrase"
+    }
+  ],
+  "whenIndependentHidden": [],
+  "exactWords": []
+}

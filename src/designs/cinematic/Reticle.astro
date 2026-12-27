@@ -1,0 +1,24 @@
+---
+/**
+ * The film-leader rings: decoration only, always inside an aria-hidden wrapper.
+ * Used behind the portrait (hero and contact) and behind the list in About.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className = 'set__rings' } = Astro.props;
+---
+
+<svg class={className} viewBox="0 0 600 600" fill="none" focusable="false">
+  <circle cx="300" cy="300" r="298.5" stroke="currentColor" stroke-opacity=".26"></circle>
+  <circle
+    cx="300"
+    cy="300"
+    r="270"
+    stroke="currentColor"
+    stroke-opacity=".34"
+    stroke-width="9"
+    stroke-dasharray="1 13.137"
+  ></circle>
+  <circle cx="300" cy="300" r="232" stroke="currentColor" stroke-opacity=".14"></circle>
+</svg>

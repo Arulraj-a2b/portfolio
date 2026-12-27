@@ -1,0 +1,12 @@
+dist
+.astro
+node_modules
+public
+design-src
+yarn.lock
+test-results
+playwright-report
+tests/**/*-snapshots
+.claude
+dist-designs
+.shots

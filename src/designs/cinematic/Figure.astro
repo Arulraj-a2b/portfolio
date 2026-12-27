@@ -1,0 +1,27 @@
+---
+/**
+ * A number on a frame, a slate or the read-out. A leading "about" sign (~460) is drawn by the display
+ * face at the height of the capitals and as wide as two digits, so it is set smaller and at mid-height
+ * instead. The value as it is written stays in the page once, visually hidden; the drawn pair is hidden
+ * from assistive technology.
+ */
+import { figure } from './lines';
+
+interface Props {
+  value: string;
+}
+const { value } = Astro.props;
+const { mark, rest } = figure(value);
+---
+
+{mark ? (
+  <Fragment>
+    <span class="sr-only">{value}</span>
+    <span class="fig" aria-hidden="true">
+      <span class="fig__mark">{mark}</span>
+      {rest}
+    </span>
+  </Fragment>
+) : (
+  value
+)}

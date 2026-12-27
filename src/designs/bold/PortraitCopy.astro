@@ -1,0 +1,44 @@
+---
+/**
+ * A second, decorative copy of the portrait (the disc in the contact section).
+ *
+ * It prints the same picture as the shared Avatar component, with two differences.
+ *
+ * The empty alternative text is written out in full as alt="". The shared component passes it as a
+ * value, which Astro prints as a bare `alt`, and the metadata check (scripts/check-seo.mjs) accepts
+ * only `alt=`.
+ *
+ * It has no depth effect. The disc is small (about 60 px on a phone, 220 px at most): the effect cannot
+ * be seen at that size, and a second canvas would mean a second upload of the picture and its depth map
+ * and a second frame loop.
+ */
+import { getImage } from 'astro:assets';
+import cutout from '@/assets/avatar-cut.png';
+
+interface Props {
+  class?: string;
+  /** The same widths and sizes as the first portrait, so the browser reuses the file it already has. */
+  widths: number[];
+  sizes: string;
+}
+
+const { class: className, widths, sizes } = Astro.props;
+const all = [...new Set(widths)].sort((a, b) => a - b);
+const images = await Promise.all(
+  all.map((width) => getImage({ src: cutout, width, height: width, format: 'webp', quality: 82 })),
+);
+const smallest = all[0] ?? 640;
+---
+
+<div class:list={['avatar', className]}>
+  <img
+    src={images[0]?.src}
+    srcset={images.map((image, i) => `${image.src} ${all[i]}w`).join(', ')}
+    sizes={sizes}
+    alt=""
+    width={smallest}
+    height={smallest}
+    decoding="async"
+    loading="lazy"
+  />
+</div>

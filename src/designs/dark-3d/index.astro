@@ -1,0 +1,1054 @@
+---
+/**
+ * "Dark, glow and 3D": a product launch page at night. The portrait stands on a lit stage inside one
+ * CSS 3D scene, with the core technologies in orbit round it, and the orbit carries through the page:
+ * the strengths dock on a nucleus, the AI rules are six gates on one loop that a comet keeps running,
+ * the platform's numbers hang from a ring line, every card has an arc.
+ *
+ * Every word comes from src/data. Anything that differs per item (colour, ring, position) is chosen
+ * by index or computed from the data, never by matching text.
+ */
+import Base from '@/layouts/Base.astro';
+import Avatar from '@/components/Avatar.astro';
+import type { DesignMeta } from '@/designs/types';
+import { profile } from '@/data/profile';
+import {
+  about,
+  ai,
+  contact,
+  cta,
+  education,
+  experience,
+  footer,
+  nav,
+  services,
+  skills,
+  status,
+  tech,
+  work,
+} from '@/data/content';
+import Icon from './Icon.astro';
+import Light from './Light.astro';
+import meta from './design.json';
+import './style.css';
+import displayFont from './fonts/bricolage-700.woff2?url';
+import textFont from './fonts/inter.woff2?url';
+
+const two = (value: number): string => String(value).padStart(2, '0');
+const turn = (value: number): number => Number((((value % 1) + 1) % 1).toFixed(4));
+
+/* Headline ------------------------------------------------------------------
+   One span per word, so the words can flip up one after another. The accent phrase carries a single
+   gradient that runs across all of its words, however many there are. A word can be part accent and
+   part not ("products," keeps its comma outside the gradient), so each word is a list of pieces. */
+const accentFrom = profile.headline.indexOf(profile.headlineAccent);
+const accentTo = accentFrom < 0 ? -1 : accentFrom + profile.headlineAccent.length;
+type Piece = { text: string; accent: number };
+let accentCount = 0;
+const headline: Piece[][] = Array.from(profile.headline.matchAll(/\S+/g), (match) => {
+  const from = match.index;
+  const to = from + match[0].length;
+  const a = Math.max(from, accentFrom);
+  const b = Math.min(to, accentTo);
+  if (accentFrom < 0 || a >= b) return [{ text: match[0], accent: -1 }];
+  const k = accentCount++;
+  return [
+    { text: profile.headline.slice(from, a), accent: -1 },
+    { text: profile.headline.slice(a, b), accent: k },
+    { text: profile.headline.slice(b, to), accent: -1 },
+  ].filter((piece) => piece.text);
+});
+const RAMP = ['#c9c0ff', '#a6a2ff', '#8fb0ff', '#74c6f1', '#3fe0c5'];
+const channel = (hex: string, at: number): number => Number.parseInt(hex.slice(at, at + 2), 16);
+function ramp(position: number): string {
+  const x = Math.min(1, Math.max(0, position)) * (RAMP.length - 1);
+  const i = Math.min(RAMP.length - 2, Math.floor(x));
+  const from = RAMP[i] ?? '#ffffff';
+  const to = RAMP[i + 1] ?? from;
+  const mix = (at: number): number =>
+    Math.round(channel(from, at) + (channel(to, at) - channel(from, at)) * (x - i));
+  return `rgb(${mix(1)} ${mix(3)} ${mix(5)})`;
+}
+const accentStyle = (k: number): string =>
+  `--k:${k};--g1:${ramp(k / accentCount)};--g2:${ramp((k + 1) / accentCount)}`;
+
+/* Rings ---------------------------------------------------------------------
+   The technology chips ride two rings round the portrait. A big stage carries ten (all of them today), a
+   medium one the six shortest labels, a phone the four shortest: short labels are the ones that fit,
+   whatever the list says in future. The chips a stage does not carry stand in a plain row near it
+   (`parked`), so every technology is on every screen, once. A list too short for a set takes the next
+   set down, so both rings always carry the same number.
+
+   On each ring the chips are spaced evenly, and the two rings are set half a step apart, so two labels
+   never travel side by side. The rings lean a little to the left, which crowds that side: on the full
+   set the inner chips run a few degrees behind the half step (`nudge`) to even it out.
+
+   `still` is where a chip rests when motion is off, outer ring first. Those places are set by hand for
+   labels of today's lengths: when `tech` changes, look at the hero under reduced motion too. */
+const SETS = [
+  {
+    size: 10,
+    start: 0.9667,
+    nudge: -0.012,
+    still: [
+      [0.0056, 0.1444, 0.3194, 0.5222, 0.6222],
+      [0.0972, 0.25, 0.4306, 0.5972, 0.9028],
+    ],
+  },
+  {
+    size: 6,
+    start: 0.9833,
+    nudge: 0,
+    still: [
+      [0.0694, 0.3472, 0.625],
+      [0.9583, 0.25, 0.5417],
+    ],
+  },
+  {
+    size: 4,
+    start: 0.02,
+    nudge: 0,
+    still: [
+      [0.139, 0.361],
+      [0.028, 0.472],
+    ],
+  },
+] as const;
+const byLength = tech
+  .map((label, index) => ({ label, index }))
+  .sort((a, b) => a.label.length - b.label.length || a.index - b.index);
+
+type Seat = { ring: 0 | 1; turn: number; still: number };
+/** Who rides on a stage with room for this many chips, and where: the key is the place in `tech`. */
+function seats(room: number): Map<number, Seat> {
+  const plan = new Map<number, Seat>();
+  const set = SETS.find((each) => each.size <= Math.min(room, tech.length));
+  if (!set) return plan;
+  const shown = byLength.slice(0, set.size).map((item) => item.index);
+  const count = set.size / 2;
+  const width = (index: number): number => tech[index]?.length ?? 0;
+  // Outer ring: the shortest labels, in organ-pipe order, so the very shortest are neighbours.
+  const outer: number[] = [];
+  shown.slice(0, count).forEach((index, j) => (j % 2 === 0 ? outer.push(index) : outer.unshift(index)));
+  // Inner ring: each chip rides between two outer chips. The longest label takes the gap between the
+  // two shortest neighbours, and so on, so no long label travels next to another long one.
+  const longestFirst = shown.slice(count).reverse();
+  const inner: number[] = [];
+  outer
+    .map((index, j) => ({ j, sum: width(index) + width(outer[(j + 1) % count] ?? index) }))
+    .sort((a, b) => a.sum - b.sum || a.j - b.j)
+    .forEach((gap, n) => (inner[gap.j] = longestFirst[n] ?? 0));
+  outer.forEach((index, j) =>
+    plan.set(index, { ring: 1, turn: turn(set.start + j / count), still: set.still[0][j] ?? 0 }),
+  );
+  inner.forEach((index, j) =>
+    plan.set(index, {
+      ring: 0,
+      turn: turn(set.start + (j + 0.5) / count + set.nudge),
+      still: set.still[1][j] ?? 0,
+    }),
+  );
+  return plan;
+}
+const full = seats(10);
+const six = seats(6);
+const four = seats(4);
+const HUES = ['cyan', 'violet', 'magenta'];
+const chips = tech.map((label, index) => {
+  const a = full.get(index);
+  const b = six.get(index);
+  const c = four.get(index);
+  const vars = [
+    a && `--k10:${a.ring};--f10:${a.turn};--s10:${a.still}`,
+    b && `--k6:${b.ring};--f6:${b.turn};--s6:${b.still}`,
+    c && `--k4:${c.ring};--f4:${c.turn};--s4:${c.still}`,
+  ];
+  return {
+    label,
+    hue: HUES[index % HUES.length],
+    classes: ['sat', b && 'sat--6', c && 'sat--4'],
+    style: vars.filter(Boolean).join(';'),
+    rides: Boolean(a),
+    parked: ['parked', b && 'parked--6', a && 'parked--10'],
+  };
+});
+const riders = chips.filter((chip) => chip.rides);
+/* The four on the smallest stage ride on every stage, so they never stand in the row. */
+const parked = chips.filter((_, index) => !four.has(index));
+
+/* Numbers (they open Selected work) -------------------------------------------
+   The numerals hang from one long orbit line. `pass` is the moment in the comet's run (0 to 1) at
+   which it crosses the node above each numeral, so the node can flash as it goes by. */
+const ARC = 2.5; // radius of the orbit line, in rail widths
+const SWING = 19; // the comet swings this many degrees to either side
+const passAt = (index: number, count: number): number => {
+  const offset = (index + 0.5) / count - 0.5;
+  const degrees = (Math.asin(offset / ARC) * 180) / Math.PI;
+  return Number((0.5 + degrees / (2 * SWING)).toFixed(3));
+};
+/* Between a phone and a full row the tiles sit on six columns, in rows of three, with rows of two in
+   front when the count does not divide by three (five tiles: two, then three). */
+const statCount = work.numbers.length;
+const statRows: number[] = [];
+if (statCount <= 3) statRows.push(statCount);
+else {
+  for (let twos = (3 - (statCount % 3)) % 3; twos > 0; twos--) statRows.push(2);
+  while (statRows.reduce((sum, size) => sum + size, 0) < statCount) statRows.push(3);
+}
+const statSpans = statRows.flatMap((size) => Array.from({ length: size }, () => 6 / Math.max(1, size)));
+
+/* A figure may gain a character tomorrow ("45+" becomes "450+"), so no figure is given a box cut to
+   today's value. `figures` is the length of the longest figure in a set: the styles use it to keep
+   the tall numerals inside their columns, and to lay the AI facts out as rows once a figure is too
+   long for three columns on a phone. */
+const figures = (facts: ReadonlyArray<{ value: string }>): number =>
+  Math.max(1, ...facts.map((fact) => fact.value.length));
+const readoutRows = figures(ai.facts) > 4;
+
+/* How I work with AI ----------------------------------------------------------
+   The principles are gates on one loop. A comet runs the loop once every lap and reaches gate `i` at
+   (i + 0.5) / count of the lap; `turn` is where that puts the gate on the ring (0 is the right-hand
+   end, a quarter turn is the front). The same moment lights the gate's number in the list. */
+const ruleCount = ai.principles.length;
+const gateTurn = (index: number): number => turn((index + 0.5) / ruleCount - 0.25);
+
+/* About ---------------------------------------------------------------------
+   The strengths dock on a ring round the nucleus, half on each side. `reach` is how much further a
+   leader line has to run to meet that ring at its row. */
+const strengthCount = about.strengths.length;
+const half = Math.ceil(strengthCount / 2);
+const reachOf = (row: number): number => {
+  const t = ((row - (half - 1) / 2) * (0.92 / half)) / 0.56;
+  return Number((1 - Math.sqrt(Math.max(0, 1 - t * t))).toFixed(3));
+};
+const strengths = about.strengths.map((label, index) => {
+  const left = index < half;
+  const row = left ? index : index - half;
+  return { label, left, style: `--i:${index};--row:${row + 1};--reach:${reachOf(row)}` };
+});
+
+/* Contact -------------------------------------------------------------------
+   The gradient goes to the last sentence of the title, or to all of it when it is one sentence. */
+const titleParts = /^(.+[?!.])\s+(\S.*)$/.exec(contact.title);
+const titleLead = titleParts?.[1] ?? '';
+const titleAccent = titleParts?.[2] ?? contact.title;
+const ways = [contact.roles, contact.projects].filter((way) => way !== null);
+
+/* Skills --------------------------------------------------------------------
+   Twelve columns. On wide screens the groups sit two to a row, and in each pair the group with more
+   to say takes the wider share, so neither card is left half empty. An odd count ends in a row of
+   three. On medium screens every card is half the width, and with an odd count one card takes a whole
+   row: the heavier end of the last three, so the two light ones pair up. */
+const heft = (group: (typeof skills.groups)[number]): number =>
+  group.items.reduce((sum, item) => sum + item.length + 4, 0) + (group.note ? 40 : 0);
+const hefts = skills.groups.map(heft);
+const groupCount = hefts.length;
+const share = (row: number[]): number[] => {
+  const total = row.reduce((sum, index) => sum + (hefts[index] ?? 0), 0) || 1;
+  const part = (index: number): number => (12 * (hefts[index] ?? 0)) / total;
+  if (row.length === 1) return [12];
+  if (row.length === 2) {
+    const wide = Math.min(7, Math.max(5, Math.round(part(row[0] ?? 0))));
+    return [wide, 12 - wide];
+  }
+  const spans = row.map((index) => Math.max(3, Math.round(part(index))));
+  // settle on twelve columns by taking from, or giving to, the widest card
+  for (let guard = 0; guard < 24; guard++) {
+    const sum = spans.reduce((a, b) => a + b, 0);
+    if (sum === 12) break;
+    const widest = spans.indexOf(Math.max(...spans));
+    spans[widest] = (spans[widest] ?? 0) + (sum > 12 ? -1 : 1);
+  }
+  return spans;
+};
+const endsInThree = groupCount >= 3 && groupCount % 2 === 1;
+const wideRows: number[][] = [];
+for (let i = 0; i < groupCount - (endsInThree ? 3 : 0); i += 2)
+  wideRows.push([i, i + 1].filter((index) => index < groupCount));
+if (endsInThree) wideRows.push([groupCount - 3, groupCount - 2, groupCount - 1]);
+const skillSpans: number[] = [];
+for (const row of wideRows) share(row).forEach((span, j) => (skillSpans[row[j] ?? 0] = span));
+const soloAt =
+  groupCount % 2 === 0
+    ? -1
+    : endsInThree && (hefts[groupCount - 3] ?? 0) >= (hefts[groupCount - 1] ?? 0)
+      ? groupCount - 3
+      : groupCount - 1;
+
+/* "Tamil (native)" is shown as a name and a level. */
+const languages = education.languages.map((text) => {
+  const parts = /^(.+?)\s*(\(.+\))$/.exec(text);
+  return { name: parts?.[1] ?? text, level: parts?.[2] ?? '' };
+});
+
+const mail = `mailto:${profile.email}`;
+
+/* The phone dock keeps its links on one line while they fit and takes two lines when they do not. The
+   styles cannot measure the labels, so the page estimates the room one line needs, in ems of the
+   dock's type: a link is its label (about 0.57em a character) and its padding, and never narrower
+   than a tap target. The footer is told too, because it leaves room for the dock. */
+const dockNeed = nav.reduce((sum, item) => sum + Math.max(3.7, item.label.length * 0.57 + 0.67), 0);
+const dock = `--dock-need:${dockNeed.toFixed(2)};--dock-cols:${Math.ceil(nav.length / 2)}`;
+
+/* The second portrait is decoration and takes an empty alt. Astro prints an empty string as a bare
+   `alt`, which the metadata check does not count as an alt attribute; a String object prints alt="". */
+const noAlt: string = Object('');
+---
+
+<Base design={meta as DesignMeta}>
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={textFont} crossorigin />
+
+  <div class="cursor-light" data-pointer aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="#top">
+        <span class="brand__mark" aria-hidden="true">
+          <i></i>
+        </span>
+        <span class="brand__name">
+          <span class="brand__full">{profile.name}</span>
+          <span class="brand__short">{profile.short}</span>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <ul class="nav__list" style={dock}>
+          {nav.map((item) => (
+            <li>
+              <a class="nav__link" href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <a class="btn btn--glass btn--sm bar__cv" href={profile.cv.href} download={profile.cv.download}>
+        <Icon name="down" />
+        {cta.primary}
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    {/* Hero */}
+    <section class="hero" id="top" aria-labelledby="hero-title" data-anim>
+      <div class="hero__bg" aria-hidden="true">
+        <span class="field field--violet"></span>
+        <span class="field field--cyan"></span>
+        <span class="field field--magenta"></span>
+        <span class="hero__grid"></span>
+        <span class="specks specks--a"></span>
+        <span class="specks specks--b"></span>
+      </div>
+
+      <div class="wrap hero__layout">
+        <div class="hero__copy">
+          <p class="hero__meta">
+            {status && (
+              <span class="status">
+                <i class="status__dot" aria-hidden="true" />
+                {status}
+              </span>
+            )}
+            <span class="place">
+              <i aria-hidden="true"></i>
+              {profile.location} · {profile.timezone}
+            </span>
+          </p>
+
+          <h1 class="hero__title" id="hero-title">
+            {headline.map((pieces, n) => (
+              <Fragment>
+                {n > 0 ? ' ' : ''}
+                <span class="w" style={`--n:${n}`}>
+                  {pieces.map((piece) =>
+                    piece.accent < 0 ? (
+                      piece.text
+                    ) : (
+                      <span class="hl" style={accentStyle(piece.accent)}>
+                        {piece.text}
+                        <span class="glint" aria-hidden="true">
+                          <i data-t={piece.text} />
+                        </span>
+                      </span>
+                    ),
+                  )}
+                </span>
+              </Fragment>
+            ))}
+          </h1>
+
+          <p class="hero__lede">{profile.lede}</p>
+
+          <div class="hero__cta">
+            <a class="btn btn--primary" href={profile.cv.href} download={profile.cv.download}>
+              <span class="btn__sheen" aria-hidden="true"></span>
+              <Icon name="down" />
+              {cta.primary}
+            </a>
+            <a class="btn btn--glass" href="#contact">
+              {cta.secondary}
+              <Icon name="go" class="ico--go" />
+            </a>
+          </div>
+
+          <ul class="hero__links">
+            <li>
+              <a class="tlink" href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">
+                {contact.actions.linkedin}
+                <Icon name="out" size={14} />
+              </a>
+            </li>
+            <li>
+              <a class="tlink" href={profile.links.github} target="_blank" rel="noopener noreferrer">
+                {contact.actions.github}
+                <Icon name="out" size={14} />
+              </a>
+            </li>
+            <li>
+              <a class="tlink" href={mail}>
+                {contact.actions.email}
+                <Icon name="out" size={14} />
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero__visual">
+          <div class="stage">
+            <div class="stage__rig" data-pointer>
+              <span class="torch" aria-hidden="true"></span>
+              <div class="stage__sway">
+                <span class="aura" aria-hidden="true"></span>
+                <span class="rays" aria-hidden="true"></span>
+                <span class="halo" aria-hidden="true"></span>
+                <span class="deck" aria-hidden="true"></span>
+                <span class="floor" aria-hidden="true"></span>
+                <span class="flare" aria-hidden="true"></span>
+
+                <div class="rings">
+                  <span class="ring ring--c" aria-hidden="true">
+                    <i></i>
+                  </span>
+                  <span class="ring ring--b" aria-hidden="true">
+                    <i></i>
+                  </span>
+                  <span class="ring ring--a" aria-hidden="true">
+                    <i></i>
+                  </span>
+
+                  <ul class="tech" aria-label="Technologies">
+                    {riders.map((chip) => (
+                      <li class:list={chip.classes} style={chip.style}>
+                        <span class="sat__spin">
+                          <span class={`chip chip--${chip.hue}`}>
+                            <i />
+                            {chip.label}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <span class="motes" aria-hidden="true">
+                  <i style="--x:-0.42;--y:0.18;--z:0.2;--sz:4px;--d:7s"></i>
+                  <i style="--x:0.47;--y:0.3;--z:0.34;--sz:3px;--d:9s"></i>
+                  <i style="--x:-0.31;--y:0.63;--z:0.44;--sz:5px;--d:8s"></i>
+                  <i style="--x:0.35;--y:0.07;--z:-0.3;--sz:3px;--d:11s"></i>
+                  <i style="--x:0.57;--y:0.67;--z:-0.1;--sz:4px;--d:10s"></i>
+                  <i style="--x:-0.58;--y:0.45;--z:-0.36;--sz:3px;--d:12s"></i>
+                </span>
+
+                <Avatar class="portrait" strength={0.045} />
+              </div>
+            </div>
+          </div>
+
+          <div class="caption">
+            <p class="caption__name">{profile.name}</p>
+            <p class="caption__meta">
+              {[profile.role, profile.roleAlt].map((role, n) => (
+                <Fragment>
+                  <span>{role}</span>
+                  {n === 0 && <i aria-hidden="true" />}
+                </Fragment>
+              ))}
+            </p>
+          </div>
+        </div>
+
+        {parked.length > 0 && (
+          <ul
+            class:list={['hero__more', riders.length === chips.length && 'hero__more--spare']}
+            aria-label="Technologies"
+          >
+            {parked.map((chip) => (
+              <li class:list={['chip', `chip--${chip.hue}`, ...chip.parked]}>
+                <i />
+                {chip.label}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+
+    {/* About: the story, then the strengths docked on a nucleus */}
+    <section class="section about" id="about" aria-labelledby="about-title">
+      <span class="section__glow section__glow--about" aria-hidden="true"></span>
+      <div class="wrap">
+        <div class="about__grid">
+          <header class="about__head" data-reveal>
+            <h2 class="section__title" id="about-title">
+              {about.title}
+            </h2>
+          </header>
+          <div class="about__text" data-reveal>
+            {about.paragraphs.map((text, i) => (
+              <p class={i === 0 ? 'about__lead' : 'about__p'}>{text}</p>
+            ))}
+          </div>
+        </div>
+
+        <div class="strengths" data-reveal data-anim style={`--n:${strengthCount};--half:${half}`}>
+          <div class="nucleus">
+            <span class="nucleus__rig" aria-hidden="true">
+              <i class="orb orb--1">
+                <b></b>
+              </i>
+              <i class="orb orb--2">
+                <b></b>
+              </i>
+              <i class="orb orb--3">
+                <b></b>
+              </i>
+              <i class="nucleus__core"></i>
+            </span>
+            <h3 class="nucleus__title">{about.strengthsTitle}</h3>
+          </div>
+          <ul class="strengths__list">
+            {strengths.map((item, i) => (
+              <li class:list={['strength', item.left ? 'strength--l' : 'strength--r']} style={item.style}>
+                <span class="strength__no" aria-hidden="true">
+                  {two(i + 1)}
+                </span>
+                <span class="strength__label">{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {/* How I work with AI: the rules are gates on one loop, and a comet keeps running it */}
+    <section class="section ai" id="ai" aria-labelledby="ai-title">
+      <span class="section__glow section__glow--ai" aria-hidden="true"></span>
+      <div class="wrap">
+        <header class="section__head section__head--long" data-reveal>
+          <h2 class="section__title" id="ai-title">
+            {ai.title}
+          </h2>
+          <p class="section__intro">{ai.intro}</p>
+        </header>
+
+        <div
+          class="console glass"
+          data-reveal
+          data-anim
+          style={`--n:${ruleCount};--facts:${ai.facts.length}`}
+        >
+          <Light />
+
+          {/* the instrument: the loop, and the three facts read off under it */}
+          <div class="console__side">
+            <div class="console__sky">
+              <div class="loop" aria-hidden="true">
+                <div class="loop__scene">
+                  <div class="loop__rig">
+                    <div class="loop__sway">
+                      <div class="loop__plane">
+                        <span class="loop__floor"></span>
+                        <span class="loop__dial"></span>
+                        <span class="loop__track"></span>
+                        <span class="loop__comet"></span>
+                        {ai.principles.map((_, i) => (
+                          <span class={`gate hue-${i % 3}`} style={`--a:${gateTurn(i)};--i:${i}`}>
+                            <i />
+                            <b>{two(i + 1)}</b>
+                          </span>
+                        ))}
+                        <span class="loop__core">
+                          <i />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <dl class:list={['readout', readoutRows && 'readout--rows']}>
+              {ai.facts.map((f, i) => (
+                <div class={`readout__item hue-${(i + 1) % 3}`}>
+                  <dt class="readout__num" data-tally>
+                    {f.value}
+                  </dt>
+                  <dd class="readout__label">{f.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <ol class="rules">
+            {ai.principles.map((p, i) => (
+              <li class={`rule hue-${i % 3}`} style={`--i:${i}`}>
+                <span class="rule__gate" aria-hidden="true">
+                  {two(i + 1)}
+                </span>
+                <h3 class="rule__title">{p.title}</h3>
+                <p class="rule__text">{p.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    {/* Selected work: the platform's numbers on one orbit line, then the three cases */}
+    <section class="section work" id="work" aria-labelledby="work-title">
+      <span class="section__glow section__glow--work" aria-hidden="true"></span>
+      <div class="wrap">
+        <header class="section__head" data-reveal>
+          <h2 class="section__title" id="work-title">
+            {work.title}
+          </h2>
+          <p class="section__intro">{work.intro}</p>
+        </header>
+
+        <div class="tally" data-reveal>
+          <h3 class="eyebrow">
+            <i aria-hidden="true"></i>
+            {work.numbersTitle}
+          </h3>
+          <div class="rail glass" data-anim>
+            <Light />
+            <span class="rail__sky" aria-hidden="true">
+              <i class="rail__arc"></i>
+              <i class="rail__comet"></i>
+            </span>
+            <dl class="stats" style={`--n:${statCount}`}>
+              {work.numbers.map((n, i) => (
+                <div class="stat" style={`--i:${i};--t:${passAt(i, statCount)};--span:${statSpans[i] ?? 2}`}>
+                  <dt class="stat__num" data-tally>
+                    {n.value}
+                  </dt>
+                  <dd class="stat__label">{n.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+
+        <ol class="cases" style={`--turns:${work.cases.map((_, i) => `--case-${i}`).join(',')}`}>
+          {work.cases.map((c, i) => (
+            <li class="cases__item" style={`--i:${i};--own:--case-${i};--next:--case-${i + 1}`}>
+              <div class="case-wrap" data-reveal>
+                <article class="case glass" data-anim>
+                  <Light />
+                  <span class="case__deco" aria-hidden="true">
+                    <i />
+                  </span>
+                  <div class="case__body">
+                    <div class="case__main">
+                      <p class="tag">
+                        <i aria-hidden="true" />
+                        {c.tag}
+                      </p>
+                      <h3 class="case__title">{c.title}</h3>
+                      <p class="case__text">{c.body}</p>
+                      <ul class="stack" aria-label="Built with">
+                        {c.stack.map((s) => (
+                          <li>{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <dl class="facts" style={`--len:${figures(c.facts)}`}>
+                      {c.facts.map((f) => (
+                        <div class="fact">
+                          <dt class="fact__num">{f.value}</dt>
+                          <dd class="fact__label">{f.label}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                  <span class="case__veil" aria-hidden="true" />
+                </article>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div class="more glass" data-reveal data-anim>
+          <Light />
+          <ul class="more__list">
+            {work.more.map((row) => (
+              <li class="more__row">
+                <h3 class="more__title">{row.title}</h3>
+                <p class="more__text">{row.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {/* Experience, education and languages on one line of light */}
+    <section class="section exp" id="experience" aria-labelledby="experience-title">
+      <span class="section__glow section__glow--exp" aria-hidden="true"></span>
+      <div class="wrap exp__layout">
+        <header class="exp__head" data-reveal>
+          <h2 class="section__title" id="experience-title">
+            {experience.title}
+          </h2>
+          <p class="section__intro">{experience.intro}</p>
+          <a class="tlink tlink--cv" href={profile.cv.href} download={profile.cv.download}>
+            <Icon name="down" size={16} />
+            {cta.primary}
+          </a>
+        </header>
+
+        <div class="timeline" data-anim>
+          <span class="timeline__track" aria-hidden="true">
+            <span class="timeline__fill"></span>
+            <span class="timeline__head"></span>
+          </span>
+          <ol class="timeline__list">
+            {experience.roles.map((r) => (
+              <li class:list={['role', 'tl-item', r.current && 'role--current']} data-reveal>
+                <span class="role__node" aria-hidden="true" />
+                <article class="role__card glass">
+                  <Light />
+                  <p class="role__dates">{r.dates}</p>
+                  <h3 class="role__title">{r.role}</h3>
+                  <p class="role__org">
+                    {r.url ? (
+                      <a class="role__link" href={r.url} target="_blank" rel="noopener noreferrer">
+                        {r.org}
+                        <Icon name="out" size={14} />
+                      </a>
+                    ) : (
+                      <strong>{r.org}</strong>
+                    )}
+                    <span>{r.about}</span>
+                  </p>
+                  <p class="role__sum">{r.summary}</p>
+                  <ul class="role__points">
+                    {r.highlights.map((h) => (
+                      <li>{h}</li>
+                    ))}
+                  </ul>
+                  <ul class="stack role__stack" aria-label="Built with">
+                    {r.stack.map((s) => (
+                      <li>{s}</li>
+                    ))}
+                  </ul>
+                </article>
+              </li>
+            ))}
+          </ol>
+
+          <div class="edu tl-item" data-reveal>
+            <span class="role__node edu__node" aria-hidden="true"></span>
+            <div class="edu__grid">
+              <div class="edu__card glass">
+                <Light />
+                <h3 class="edu__title">{education.title}</h3>
+                <ul class="edu__list">
+                  {education.schools.map((s) => (
+                    <li class="school">
+                      <b class="school__award">{s.award}</b>
+                      <span class="school__years">{s.years}</span>
+                      <span class="school__where">
+                        <span>{s.school}</span>
+                        <span>{s.place}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div class="edu__card edu__card--lang glass">
+                <Light />
+                <h3 class="edu__title">{education.languagesTitle}</h3>
+                <ul class="lang">
+                  {languages.map((l) => (
+                    <li>
+                      <b>{l.name}</b> {l.level && <span>{l.level}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Skills */}
+    <section class="section skills" id="skills" aria-labelledby="skills-title">
+      <span class="section__glow section__glow--skills" aria-hidden="true"></span>
+      <div class="wrap">
+        <header class="section__head section__head--solo" data-reveal>
+          <h2 class="section__title" id="skills-title">
+            {skills.title}
+          </h2>
+        </header>
+      </div>
+
+      {/* the core technologies again, as a band of type running off into depth */}
+      <div class="ticker" data-anim aria-hidden="true">
+        <div class="ticker__plane">
+          {[0, 1].map(() => (
+            <p class="ticker__set">
+              {tech.map((t) => (
+                <Fragment>
+                  <b>{t}</b>
+                  <i />
+                </Fragment>
+              ))}
+            </p>
+          ))}
+        </div>
+      </div>
+
+      <div class="wrap">
+        <ul class="skills__grid">
+          {skills.groups.map((g, i) => (
+            <li
+              class="skill glass"
+              data-reveal
+              data-anim
+              style={`--d:${i % 2};--span:${skillSpans[i] ?? 12};--span-m:${i === soloAt ? 12 : 6}`}
+            >
+              <Light />
+              <span class="skill__deco" aria-hidden="true">
+                <i />
+              </span>
+              <h3 class="skill__title">{g.name}</h3>
+              {g.note && <p class="skill__note">{g.note}</p>}
+              <ul class="chips">
+                {g.items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    {/* Work with me: what a client can bring me in for, each offer with its proof */}
+    {services && (
+      <section class="section services" id="services" aria-labelledby="services-title">
+        <span class="section__glow section__glow--services" aria-hidden="true" />
+        <div class="wrap">
+          <header class="section__head" data-reveal>
+            <h2 class="section__title" id="services-title">
+              {services.title}
+            </h2>
+            {/* the way to start is said twice: here, before the offers, and on the button after them */}
+            <div class="section__lead">
+              <p class="section__intro">{services.intro}</p>
+              <a class="tlink tlink--go" href="#contact">
+                {services.action}
+                <Icon name="go" size={16} />
+              </a>
+            </div>
+          </header>
+
+          <div class="offers glass" data-reveal data-anim>
+            <Light />
+            <ul class="offers__grid">
+              {services.offers.map((offer, i) => (
+                <li class={`offer hue-${i % 3}`}>
+                  <h3 class="offer__title">{offer.title}</h3>
+                  <p class="offer__text">{offer.body}</p>
+                  <p class="offer__proof">
+                    <i aria-hidden="true" />
+                    {offer.proof}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class:list={['brief', services.projects.length === 0 && 'brief--solo']}>
+            {services.projects.length > 0 && (
+              <div class="brief__card glass" data-reveal data-anim>
+                <Light />
+                <h3 class="brief__title">{services.projectsTitle}</h3>
+                <ul class="built">
+                  {services.projects.map((project) => (
+                    <li class="built__row">
+                      <h4 class="built__name">{project.title}</h4>
+                      <p class="built__text">{project.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div class="brief__card brief__card--how glass" data-reveal data-anim style="--d:1">
+              <Light />
+              <h3 class="brief__title">{services.workingTitle}</h3>
+              <ul class="how">
+                {services.working.map((line) => (
+                  <li>{line}</li>
+                ))}
+              </ul>
+              <a class="btn btn--primary brief__go" href="#contact">
+                <span class="btn__sheen" aria-hidden="true" />
+                {services.action}
+                <Icon name="go" class="ico--go" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* Contact: the orbit returns, with one door for hiring and one for projects */}
+    <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <div class="wrap">
+        <div class="panel" data-reveal data-anim>
+          <span class="panel__edge" aria-hidden="true"></span>
+          <span class="panel__fill" aria-hidden="true">
+            <i class="panel__aurora panel__aurora--a"></i>
+            <i class="panel__aurora panel__aurora--b"></i>
+            <i class="panel__grid"></i>
+            <i class="panel__spot"></i>
+          </span>
+          <div class="panel__body">
+            <div class="panel__copy">
+              <h2 class="panel__title" id="contact-title">
+                {titleLead}
+                <span class="hl">{titleAccent}</span>
+              </h2>
+              {ways.length > 0 && (
+                <div class:list={['ways', ways.length > 1 && 'ways--two']}>
+                  {ways.map((way) => (
+                    <div class={`way hue-${way === contact.roles ? 0 : 1}`}>
+                      <h3 class="way__title">
+                        <i aria-hidden="true" />
+                        {way.title}
+                      </h3>
+                      <p class="way__text">{way.body}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p class="panel__where">
+                <i aria-hidden="true"></i>
+                {contact.where}
+              </p>
+              <ul class="panel__actions">
+                <li>
+                  <a class="btn btn--primary" href={mail}>
+                    <span class="btn__sheen" aria-hidden="true"></span>
+                    <Icon name="mail" />
+                    {contact.actions.email}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="btn btn--glass"
+                    href={profile.links.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {contact.actions.linkedin}
+                    <Icon name="out" size={16} class="ico--out" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="btn btn--glass"
+                    href={profile.links.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {contact.actions.github}
+                    <Icon name="out" size={16} class="ico--out" />
+                  </a>
+                </li>
+                <li>
+                  <a class="btn btn--glass" href={profile.cv.href} download={profile.cv.download}>
+                    <Icon name="down" />
+                    {contact.actions.cv}
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div class="panel__visual" aria-hidden="true">
+              <div class="stage stage--mini">
+                <div class="stage__rig">
+                  <div class="stage__sway">
+                    <span class="aura"></span>
+                    <span class="halo"></span>
+                    <span class="floor"></span>
+                    <span class="flare"></span>
+                    <div class="rings">
+                      <span class="ring ring--b">
+                        <i></i>
+                      </span>
+                      <span class="ring ring--a">
+                        <i></i>
+                      </span>
+                    </div>
+                    <Avatar class="portrait" priority={false} alt={noAlt} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" style={dock}>
+    <div class="wrap site-footer__grid">
+      <p class="site-footer__sign">{profile.headlineShort}</p>
+      <div class="site-footer__side">
+        <ul class="site-footer__links">
+          <li>
+            <a class="tlink" href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">
+              {contact.actions.linkedin}
+            </a>
+          </li>
+          <li>
+            <a class="tlink" href={profile.links.github} target="_blank" rel="noopener noreferrer">
+              {contact.actions.github}
+            </a>
+          </li>
+          <li>
+            <a class="tlink" href={mail}>
+              {contact.actions.email}
+            </a>
+          </li>
+          <li>
+            <a class="tlink" href={profile.cv.href} download={profile.cv.download}>
+              {contact.actions.cv}
+            </a>
+          </li>
+        </ul>
+        <p class="site-footer__copy">{footer.copyright}</p>
+      </div>
+    </div>
+  </footer>
+</Base>
+
+<script>
+  import '@/scripts/kit';
+  import './main';
+</script>

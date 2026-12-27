@@ -1,0 +1,5134 @@
+/* ==========================================================================
+   "Bold and colourful"
+   Colour blocks, heavy type, thick ink outlines, hard offset shadows, stickers.
+
+   Colour carries the claims: the statement (blue), working with AI (ink), the work and its numbers
+   (yellow), working with clients (mint), contact (coral). Cream paper with ink rules carries the
+   reading (about, experience, skills), with colour only in badges, tabs and pills.
+
+   1. Fonts and tokens   6. Tapes         11. Experience     16. Keyframes
+   2. Base               7. Statement     12. Skills         17. Reveals, rest, reduced motion
+   3. Primitives         8. About         13. Work with me
+   4. Header             9. Working with AI   14. Contact
+   5. Hero              10. Work          15. Footer
+   ========================================================================== */
+
+/* ------------------------------------------------------- 1. Fonts and tokens */
+
+/* Bricolage Grotesque, one instance: optical size 96, width 75, weight 800. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./fonts/bricolage-grotesque.woff2') format('woff2');
+  font-weight: 800;
+  font-stretch: 75%;
+  font-style: normal;
+  font-display: swap;
+}
+/* DM Sans, weights 400 to 700. */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('./fonts/dm-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+/* Metric-matched fallbacks, so the swap to the web fonts moves nothing: widths (size-adjust) and
+   vertical metrics (ascent, descent) were measured against the real fonts. */
+@font-face {
+  font-family: 'Bricolage Fallback';
+  src: local('Impact'), local('HelveticaNeue-CondensedBlack'), local('Arial Narrow Bold');
+  size-adjust: 79.4%;
+  ascent-override: 117.1%;
+  descent-override: 34%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bricolage Caps Fallback';
+  src: local('Impact'), local('HelveticaNeue-CondensedBlack'), local('Arial Narrow Bold');
+  size-adjust: 80.4%;
+  ascent-override: 115.7%;
+  descent-override: 33.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 100 500;
+  src: local('Arial'), local('ArialMT'), local('Helvetica');
+  size-adjust: 104.5%;
+  ascent-override: 94.9%;
+  descent-override: 29.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'DM Sans Fallback';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Arial');
+  size-adjust: 101.8%;
+  ascent-override: 97.4%;
+  descent-override: 30.5%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --paper: #fff8ee;
+  --ink: #111111;
+  --blue: #2b4bff;
+  --coral: #ff5b2e;
+  --yellow: #ffd23f;
+  --mint: #27d3a2;
+  --pink: #ff7bb0;
+
+  --display: 'Bricolage Grotesque', 'Bricolage Fallback', 'Arial Narrow', sans-serif;
+  --display-caps: 'Bricolage Grotesque', 'Bricolage Caps Fallback', 'Arial Narrow', sans-serif;
+  --text: 'DM Sans', 'DM Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* type scale */
+  --fs-hero-base: clamp(3rem, 16vw, 4.3rem);
+  /* up to 960 px: it stops at the size the wide layout starts from, so a title never shrinks as the
+     screen grows */
+  --fs-h2: clamp(3rem, 15.5vw, 5rem);
+  --fs-h3: clamp(1.625rem, 2.3vw, 2.125rem);
+  --fs-lede: clamp(1.0625rem, 1.32vw, 1.1875rem);
+  --fs-label: 0.8125rem;
+
+  /* spacing scale: 4 8 12 16 24 32 48 64 96 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+
+  --bw: 3px;
+  --gutter: clamp(20px, 5vw, 72px);
+  --maxw: 82.5rem;
+
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --out: cubic-bezier(0.22, 0.9, 0.3, 1);
+
+  --focus: var(--ink);
+  --hl: var(--yellow);
+  --dots: rgba(17, 17, 17, 0.1);
+
+  /* repeating edge shapes, used as masks */
+  --m-zig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36v-8L28 0l28 28v8z'/%3E%3C/svg%3E");
+  --m-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36V13Q30-9 60 13T120 13V36z'/%3E%3C/svg%3E");
+  --m-scallop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40v-8a32 32 0 0 1 64 0v8z'/%3E%3C/svg%3E");
+
+  --spark: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  --burst: polygon(
+    50% 0%,
+    60.1% 12.3%,
+    75% 6.7%,
+    77.6% 22.4%,
+    93.3% 25%,
+    87.7% 39.9%,
+    100% 50%,
+    87.7% 60.1%,
+    93.3% 75%,
+    77.6% 77.6%,
+    75% 93.3%,
+    60.1% 87.7%,
+    50% 100%,
+    39.9% 87.7%,
+    25% 93.3%,
+    22.4% 77.6%,
+    6.7% 75%,
+    12.3% 60.1%,
+    0% 50%,
+    12.3% 39.9%,
+    6.7% 25%,
+    22.4% 22.4%,
+    25% 6.7%,
+    39.9% 12.3%
+  );
+}
+
+@media (max-width: 359.98px) {
+  :root {
+    --fs-hero-base: 15vw;
+  }
+}
+/* Two columns: the headline scales with the narrower of the two screen dimensions. It never drops below
+   the largest phone size, so the headline only ever grows as the screen gets wider. */
+@media (min-width: 700px) {
+  :root {
+    --fs-hero-base: clamp(4.3rem, min(8.6vw, 13.8svh), 8.2rem);
+  }
+}
+@media (min-width: 960px) {
+  :root {
+    --fs-h2: clamp(4.5rem, 8.4vw, 7.75rem);
+  }
+}
+/* A phone on its side: the height decides. */
+@media (min-width: 560px) and (max-height: 480px) {
+  :root {
+    --fs-hero-base: min(8.6vw, 13.8svh);
+  }
+}
+
+/* -------------------------------------------------------------------- 2. Base */
+
+html {
+  color-scheme: light;
+  /* Past 1920 px the whole layout grows with the screen, up to a quarter larger at 2560 px. */
+  font-size: clamp(100%, calc(100% + (100vw - 1920px) * 0.00625), 125%);
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+  scrollbar-color: var(--ink) var(--paper);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+/* Display type is never tracked tight: the stems of this face have to stay apart. A hair of space at
+   headline sizes, a little more where the same face is set small. */
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: 0.006em;
+  line-height: 0.92;
+}
+h3 {
+  letter-spacing: 0.012em;
+}
+
+b,
+strong {
+  font-weight: 700;
+}
+
+i {
+  font-style: normal;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--yellow);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.sprite {
+  position: absolute;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--maxw));
+  margin-inline: auto;
+}
+
+a.skip-link {
+  position: fixed;
+  left: 16px;
+  top: 12px;
+  padding: 14px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  border-radius: 12px;
+  transform: translateY(-220%);
+}
+a.skip-link:focus {
+  top: 12px;
+  transform: none;
+  outline-color: var(--blue);
+}
+
+/* -------------------------------------------------------------- 3. Primitives */
+
+/* icons */
+.ico {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 0.25s var(--spring);
+}
+
+/* button: the face moves, the ink slab underneath stays put, so the shadow shrinks as it is pressed */
+.btn {
+  --btn-bg: var(--paper);
+  --btn-fg: var(--ink);
+  --lift: 6px;
+  position: relative;
+  display: inline-block;
+  border-radius: 16px;
+  color: var(--btn-fg);
+  font: 700 1.0625rem/1 var(--text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* the slab is ink, except on an ink card, where ink would not show */
+  background: var(--slab, var(--ink));
+  translate: var(--lift) var(--lift);
+}
+.btn__face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 52px;
+  /* A label sits on one line wherever it fits. One that is too long for its button wraps onto a second
+     line, and the button grows, instead of the words spilling over the border. */
+  padding: 6px 1.2em;
+  background: var(--btn-bg);
+  border: var(--bw) solid var(--ink);
+  border-radius: inherit;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  transition: translate 0.22s var(--spring);
+}
+.btn:hover .btn__face {
+  translate: -2px -2px;
+}
+.btn:active .btn__face {
+  translate: calc(var(--lift) - 1px) calc(var(--lift) - 1px);
+  transition-duration: 0.05s;
+}
+.btn:hover .ico--down {
+  translate: 0 3px;
+}
+.btn:hover .ico--right {
+  translate: 4px 0;
+}
+.btn:hover .ico--out {
+  translate: 2px -2px;
+}
+.btn--blue {
+  --btn-bg: var(--blue);
+  --btn-fg: var(--paper);
+}
+.btn--blue .ico {
+  width: 1.7em;
+  height: 1.7em;
+  padding: 0.28em;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.btn--yellow {
+  --btn-bg: var(--yellow);
+}
+.btn--sm {
+  --lift: 4px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+}
+.btn--sm .btn__face {
+  min-height: 46px;
+  padding-inline: 1em 0.7em;
+  gap: 0.5em;
+}
+.btn--lg .btn__face {
+  min-height: 54px;
+  padding-inline: 1em 0.75em;
+  font-size: 1rem;
+}
+.btn--lg:not(.btn--blue) .btn__face {
+  padding-inline: 1em;
+}
+.btn--xl {
+  --lift: 8px;
+  border-radius: 20px;
+}
+.btn--xl .btn__face {
+  min-height: 68px;
+  padding-inline: 1.5em;
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+}
+
+/* text link with a highlighter that swipes up on hover */
+.tlink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-block-size: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 5px;
+  border-radius: 8px;
+  isolation: isolate;
+}
+.tlink::after {
+  content: '';
+  position: absolute;
+  inset-block: 8px;
+  inset-inline: -7px;
+  z-index: -1;
+  background: var(--hl);
+  border-radius: 8px;
+  scale: 1 0;
+  transform-origin: 50% 100%;
+  transition: scale 0.25s var(--spring);
+}
+.tlink:hover::after {
+  scale: 1 1;
+}
+.tlink .ico {
+  width: 1.05em;
+  height: 1.05em;
+}
+.tlink:hover .ico {
+  translate: 2px -2px;
+}
+
+/* highlighted word: a sticker made of type */
+.hl {
+  display: inline-block;
+  padding: 0.02em 0.14em 0.05em;
+  background: var(--hl-bg, var(--yellow));
+  color: var(--hl-fg, var(--ink));
+  border: max(3px, 0.04em) solid var(--ink);
+  border-radius: 0.13em;
+  box-shadow: 0.055em 0.055em 0 var(--hl-sh, var(--ink));
+  rotate: var(--hl-r, -2.5deg);
+  white-space: nowrap;
+}
+
+/* a label stuck on the corner of the thing it names: ink, with a shadow in the group's colour */
+.tab {
+  display: inline-block;
+  padding: 0.3em 0.55em 0.22em;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: clamp(1.5rem, 2.1vw, 1.875rem);
+  letter-spacing: 0.015em;
+  line-height: 1;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--tab, var(--pc, var(--yellow)));
+  rotate: var(--nr, -2deg);
+}
+
+/* small label */
+.case__tag,
+.school__years {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+/* a row of small outlined names */
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stack li {
+  padding: 6px 12px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Decoration never takes a click, a text selection or a long press away from what lies under its
+   (often much larger, transparent) box. */
+.burst-wrap,
+.shape,
+.seal,
+.head__deco,
+.head__cluster,
+.deco,
+.todo__burst,
+.todo__spark,
+.ai__star,
+.ai__bit,
+.contact__shape,
+.contact__rays {
+  pointer-events: none;
+}
+
+/* colour blocks and their shaped top edges */
+.block {
+  position: relative;
+  background:
+    radial-gradient(circle at 1.5px 1.5px, var(--dots) 1.5px, transparent 2px) 0 0 / 26px 26px,
+    var(--bg);
+  color: var(--fg, var(--ink));
+  padding: clamp(48px, 6.2vw, 92px) 0 clamp(60px, 7.2vw, 108px);
+  overflow-x: clip;
+}
+.block--blue {
+  --bg: var(--blue);
+  --fg: var(--paper);
+  --focus: var(--yellow);
+}
+.block--ink {
+  --bg: var(--ink);
+  --fg: var(--paper);
+  --focus: var(--yellow);
+  --dots: rgba(255, 248, 238, 0.1);
+}
+.block--yellow {
+  --bg: var(--yellow);
+  --hl: var(--paper);
+}
+.block--mint {
+  --bg: var(--mint);
+  --hl: var(--paper);
+}
+.block--paper {
+  --bg: var(--paper);
+}
+/* the reading sections: plain paper, no texture behind the text */
+.block--calm {
+  --dots: transparent;
+}
+.block--coral {
+  --bg: var(--coral);
+}
+
+.edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 1px);
+  height: var(--eh);
+  pointer-events: none;
+}
+.edge::before,
+.edge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--em) repeat-x 50% 0 / var(--ew) 100%;
+  mask: var(--em) repeat-x 50% 0 / var(--ew) 100%;
+}
+.edge::before {
+  background: var(--ink);
+  translate: 0 -6px;
+}
+.edge::after {
+  background: var(--bg);
+}
+.edge--zig {
+  --ew: 56px;
+  --eh: 36px;
+  --em: var(--m-zig);
+}
+.edge--wave {
+  --ew: 120px;
+  --eh: 36px;
+  --em: var(--m-wave);
+}
+.edge--scallop {
+  --ew: 64px;
+  --eh: 40px;
+  --em: var(--m-scallop);
+}
+.edge--teeth {
+  --ew: 28px;
+  --eh: 18px;
+  --em: var(--m-zig);
+}
+.edge--teeth::before {
+  display: none;
+}
+
+/* section heading */
+.head {
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  margin-bottom: clamp(28px, 4vw, 56px);
+}
+.head__title {
+  font-size: var(--fs-h2);
+  line-height: 0.88;
+  text-wrap: balance;
+}
+.head__intro {
+  max-width: 27em;
+  font-size: clamp(1.0625rem, 1.45vw, 1.3125rem);
+  font-weight: 500;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+.head__deco {
+  position: absolute;
+  overflow: visible;
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+/* The end of a title's words: a point on the baseline, right after the last word, with no width and no
+   height. The shapes that sit beside the last word hang from it (in ems of the title's type), so they
+   follow the words whatever the title says, and can never end up on top of them.
+
+   The last word and the point share a `.tail`, a one-row flex box: a flex box drops the white space
+   between its items, so the point touches the word however the template happens to be formatted. */
+.tail {
+  display: inline-flex;
+  align-items: baseline;
+}
+.head__end,
+.statement__end {
+  position: relative;
+  flex: none;
+  width: 0;
+  height: 0;
+}
+/* a shape hanging from that point is as wide as it says, not as wide as the point */
+.head__end > * {
+  max-width: none;
+}
+@media (min-width: 900px) {
+  .head {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    align-items: end;
+    column-gap: var(--s7);
+  }
+  .head__intro {
+    justify-self: end;
+    padding-bottom: 0.55em;
+  }
+}
+
+/* ------------------------------------------------------------------ 4. Header */
+
+.progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    display: block;
+    height: 8px;
+    background: linear-gradient(
+      90deg,
+      var(--coral) 0 20%,
+      var(--yellow) 0 40%,
+      var(--mint) 0 60%,
+      var(--blue) 0 80%,
+      var(--pink) 0
+    );
+    border-bottom: 2px solid var(--ink);
+    animation: progress linear both;
+    animation-timeline: scroll(root block);
+    pointer-events: none;
+  }
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 12px var(--gutter) 0;
+  pointer-events: none;
+  animation: drop 0.5s var(--spring) backwards;
+}
+.bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, var(--maxw));
+  min-height: 60px;
+  margin-inline: auto;
+  padding: 4px 12px 4px 7px;
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.bar > * {
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding-right: 6px;
+  border-radius: 14px;
+  font: 800 1.4375rem/1 var(--display);
+  font-stretch: 75%;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--yellow);
+  border: var(--bw) solid var(--ink);
+  border-radius: 14px;
+  font-size: 1.3125rem;
+  letter-spacing: 0;
+  rotate: -6deg;
+  transition:
+    rotate 0.3s var(--spring),
+    scale 0.3s var(--spring);
+}
+.brand:hover .brand__mark {
+  rotate: 8deg;
+  scale: 1.08;
+}
+.nav {
+  margin-left: auto;
+}
+.nav__toggle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 46px;
+  padding: 0;
+  background: var(--pink);
+  border: var(--bw) solid var(--ink);
+  border-radius: 14px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.nav__bars,
+.nav__bars::before {
+  display: block;
+  width: 20px;
+  height: 3px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+.nav__bars {
+  position: relative;
+  translate: 0 -4px;
+}
+.nav__bars::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+}
+.nav__list a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: none;
+  isolation: isolate;
+}
+/* as wide as its label; only a label too long for the bar makes it give way and wrap */
+.bar__cv {
+  flex: 0 1 auto;
+}
+
+/* the section links fold into a menu until the bar has room for all of them */
+@media (max-width: 899.98px) {
+  .nav__list {
+    inset: auto;
+    top: 84px;
+    left: var(--gutter);
+    right: var(--gutter);
+    width: auto;
+    margin: 0;
+    padding: 10px;
+    background: var(--yellow);
+    color: var(--ink);
+    border: var(--bw) solid var(--ink);
+    border-radius: 24px;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+  .nav__list:popover-open {
+    display: grid;
+    gap: 2px;
+    /* never taller than the screen: on a phone held sideways the links sit three to a row */
+    max-height: calc(100svh - 100px);
+    overflow-y: auto;
+    animation: menu-in 0.35s var(--spring) backwards;
+  }
+  @media (min-width: 560px) and (max-height: 480px) {
+    .nav__list:popover-open {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .nav__list::backdrop {
+    background: rgba(17, 17, 17, 0.45);
+  }
+  .nav__list a {
+    min-height: 56px;
+    padding: 0 16px;
+    font: 800 2rem/1 var(--display);
+    font-stretch: 75%;
+    border-radius: 16px;
+  }
+  .nav__list a:hover,
+  .nav__list a[aria-current='true'] {
+    background: var(--paper);
+  }
+  @supports not selector(:popover-open) {
+    .nav {
+      display: none;
+    }
+    .bar__cv {
+      margin-left: auto;
+    }
+  }
+}
+/* A phone bar holds the mark, the menu button and the CV button. The short name stays for assistive
+   technology: the full name is on the plate right under the bar. The same goes for the narrowest bar
+   that shows all the section links: they get the room, however long their labels are. */
+@media (max-width: 439.98px), (min-width: 900px) and (max-width: 1039.98px) {
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .brand {
+    padding-right: 0;
+  }
+}
+@media (max-width: 359.98px) {
+  .bar__cv .ico {
+    display: none;
+  }
+  .bar__cv .btn__face {
+    padding-inline: 0.85em;
+  }
+}
+
+@media (min-width: 900px) {
+  .bar {
+    gap: 14px;
+    padding-right: 13px;
+  }
+  .nav__toggle {
+    display: none;
+  }
+  .nav__list {
+    position: static;
+    display: flex;
+    gap: 2px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    border: 0;
+    color: inherit;
+  }
+  .nav__list a {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 clamp(9px, 1.1vw, 16px);
+    font-size: 0.9375rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .nav__list a:focus-visible {
+    outline-offset: 0;
+  }
+  .nav__list a::before {
+    content: '';
+    position: absolute;
+    inset: 3px 0;
+    z-index: -1;
+    background: var(--yellow);
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    opacity: 0;
+    scale: 0.7;
+    transition:
+      scale 0.3s var(--spring),
+      opacity 0.1s linear;
+  }
+  .nav__list a:hover::before,
+  .nav__list a[aria-current='true']::before {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* -------------------------------------------------------------------- 5. Hero */
+
+.hero {
+  --fs-hero: calc(var(--fs-hero-base) * var(--hero-fit, 1));
+  position: relative;
+  padding: clamp(10px, 2svh, 30px) 0 clamp(110px, 14svh, 148px);
+  background: radial-gradient(circle at 1.5px 1.5px, rgba(17, 17, 17, 0.14) 1.5px, transparent 2px) 0 0 / 26px
+    26px;
+  overflow-x: clip;
+}
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  width: min(52vw, 620px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.hero::before {
+  left: 0;
+  bottom: 0;
+  width: min(36vw, 400px);
+  background: radial-gradient(circle, var(--pink) 0 30%, transparent 33%) 0 0 / 15px 15px;
+  -webkit-mask: radial-gradient(circle at 0 100%, #000 4%, transparent 64%);
+  mask: radial-gradient(circle at 0 100%, #000 4%, transparent 64%);
+}
+.hero::after {
+  right: 0;
+  top: 0;
+  background: radial-gradient(circle, var(--mint) 0 30%, transparent 33%) 0 0 / 15px 15px;
+  -webkit-mask: radial-gradient(circle at 100% 0, #000 4%, transparent 62%);
+  mask: radial-gradient(circle at 100% 0, #000 4%, transparent 62%);
+}
+.hero__grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'id' 'title' 'cta' 'stage' 'lede' 'links';
+}
+
+.hero__id {
+  grid-area: id;
+  display: flex;
+  flex-flow: column wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+.nameplate {
+  display: inline-block;
+  padding: 0.34em 0.6em 0.26em;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 1.375rem/1 var(--display);
+  font-stretch: 75%;
+  letter-spacing: 0.015em;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--coral);
+  rotate: -2deg;
+  white-space: nowrap;
+  animation: tag-in 0.45s var(--spring) backwards;
+}
+/* one line where it fits; a longer title wraps beside its spark instead of running off a small phone */
+.hero__role {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  max-width: 100%;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  text-wrap: balance;
+  animation: slide-in 0.45s var(--out) 0.08s backwards;
+}
+.hero__role::before {
+  content: '';
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background: var(--coral);
+  clip-path: var(--spark);
+  animation: spin 9s linear infinite;
+}
+
+.hero__titlewrap {
+  grid-area: title;
+  /* a size container: the seal measures the room it has in this column (100cqw) */
+  container-type: inline-size;
+  position: relative;
+  margin-top: clamp(8px, 1.5svh, 22px);
+}
+.hero__title {
+  margin-left: -0.03em;
+  font-size: var(--fs-hero);
+  line-height: 0.9;
+}
+.line {
+  display: block;
+  white-space: nowrap;
+  transform-origin: 0 100%;
+  animation: line-in 0.6s var(--spring) backwards;
+}
+.line:nth-child(2) {
+  animation-delay: 70ms;
+}
+.line:nth-child(3) {
+  animation-delay: 140ms;
+}
+/* Rows sit close, but never so close that a descender meets the ascender under it, whatever the words.
+   The last row carries the sticker, which is taller than the type: it gets more room. */
+.line + .line {
+  margin-top: 0.035em;
+}
+.line:last-child {
+  margin-top: 0.1em;
+}
+.hl--hero {
+  margin-left: 0.14em;
+  translate: calc(0.04em + var(--mx, 0) * 7px) calc(0.06em + var(--my, 0) * 5px);
+  transition:
+    rotate 0.3s var(--spring),
+    scale 0.3s var(--spring);
+  animation: hl-in 0.45s var(--spring) 0.36s backwards;
+}
+.hl--hero:hover {
+  rotate: 2deg;
+  scale: 1.04;
+}
+
+/* Round seal with the two titles running around it.
+
+   It is placed from the headline's own measure, which the page works out from the words: --row1 and
+   --row2 are where the first two rows end, in ems from the left edge; --row2t is where the last tall
+   letter of the second row ends; --rows12 is the longer of the two rows. So the seal keeps clear of the
+   headline whatever it says.
+
+   --on is 1px while the seal has the room it needs and 0px when it has not. Its width, border and
+   shadow are multiples of --on: a seal without room is not drawn at all, never laid over the words.
+
+   On a phone it sits in the top right corner of the column, beside the first two rows. The room is what
+   the longer of those rows leaves; the seal takes up to that much, and stops short of the third row. */
+.seal {
+  --want: clamp(104px, 28vw, 132px);
+  --room: calc(100cqw + 6px - var(--fs-hero) * (var(--rows12, 3.5) + 0.3));
+  --size: min(var(--want), var(--room), var(--fs-hero) * 1.88);
+  --on: clamp(0px, (var(--room) - 80px) * 1000, 1px);
+  container-type: inline-size;
+  position: absolute;
+  top: -1px;
+  right: -6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: min(var(--size), var(--on) * 9999);
+  aspect-ratio: 1;
+  background: var(--paper);
+  border: calc(var(--on) * 3) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: calc(var(--on) * 4) calc(var(--on) * 4) 0 var(--ink);
+  rotate: 10deg;
+  translate: calc(var(--mx, 0) * 10px) calc(var(--my, 0) * 8px);
+  animation: sticker-in 0.45s var(--spring) 0.26s backwards;
+}
+.seal__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: spin 26s linear infinite;
+}
+.seal__text {
+  fill: var(--ink);
+  font: 800 21px var(--display);
+  font-stretch: 75%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.seal__text--sm {
+  display: none;
+  font-size: 24px;
+}
+@container (max-width: 118px) {
+  .seal__text--lg {
+    display: none;
+  }
+  .seal__text--sm {
+    display: block;
+  }
+}
+.seal__core {
+  display: grid;
+  place-items: center;
+  width: 50%;
+  aspect-ratio: 1;
+  padding-top: 0.06em;
+  background: var(--coral);
+  clip-path: var(--burst);
+  font: 800 19cqw/1 var(--display);
+  font-stretch: 75%;
+  animation: spin 26s linear infinite reverse;
+}
+
+.hero__lede {
+  grid-area: lede;
+  max-width: 35em;
+  /* room for the availability pill, which hangs a little below the stage */
+  margin-top: 42px;
+  font-size: var(--fs-lede);
+  line-height: 1.5;
+  text-wrap: pretty;
+  /* It slides in but never starts invisible: on a tablet this paragraph is the largest thing in the
+     first screen, and it should count as painted from the first frame. */
+  animation: slide-in 0.5s var(--out) 0.2s backwards;
+}
+/* the buttons and the profile links are separate rows of the hero grid until there is room for one row */
+.hero__actions {
+  display: contents;
+}
+.hero__cta {
+  grid-area: cta;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-top: clamp(12px, 2svh, 22px);
+  padding-right: 6px;
+}
+.hero__cta .btn {
+  animation: pop-in 0.45s var(--spring) 0.28s backwards;
+}
+.hero__cta .btn + .btn {
+  animation-delay: 0.35s;
+}
+.hero__links {
+  grid-area: links;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin-top: var(--s3);
+  animation: slide-in 0.5s var(--out) 0.3s backwards;
+}
+
+/* ---- the stage: starburst, disc, portrait, stickers. Everything inside is sized in cqw. ---- */
+
+.stage {
+  grid-area: stage;
+  container-type: inline-size;
+  position: relative;
+  z-index: 1;
+  width: min(100%, 540px, 56svh);
+  aspect-ratio: 1;
+  margin: clamp(8px, 2svh, 28px) auto 0;
+  /* The stage only drifts as the hero scrolls away where it has a column of its own (960 px and up).
+     In one column the lede sits right under it, and nothing may slide over a line that is being read. */
+}
+.stage__tilt {
+  position: absolute;
+  inset: 0;
+  transform: perspective(1100px) rotateY(calc(var(--mx, 0) * 11deg)) rotateX(calc(var(--my, 0) * -9deg));
+}
+/* no pointer to follow on touch screens: the whole stage sways slowly instead */
+@media (hover: none) {
+  .stage__tilt {
+    animation: sway 6.5s ease-in-out infinite alternate;
+  }
+}
+.burst-wrap {
+  position: absolute;
+  left: -2cqw;
+  top: 3cqw;
+  width: 104cqw;
+  height: 104cqw;
+}
+/* The starburst is drawn twice: once in ink, set off down and to the right, as its hard shadow. Both
+   turn together, so the shadow keeps its direction and no filter has to follow a moving layer. */
+.burst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: visible;
+  fill: var(--coral);
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  rotate: calc((max(var(--p, 0.5), 0.5) - 0.5) * 240deg);
+  animation:
+    burst-in 0.7s var(--spring) backwards,
+    spin 80s linear infinite;
+}
+.burst--shade {
+  fill: var(--ink);
+  translate: 1.3cqw 1.3cqw;
+}
+.core {
+  --bd: max(3px, 0.62cqw);
+  --r: calc(38cqw - var(--bd) + 1px);
+  position: absolute;
+  inset: 0;
+}
+.disc {
+  position: absolute;
+  left: 12cqw;
+  top: 19cqw;
+  width: 76cqw;
+  height: 76cqw;
+  background: var(--yellow);
+  border: var(--bd) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 1.6cqw 1.6cqw 0 var(--ink);
+  overflow: hidden;
+  animation: disc-in 0.5s var(--spring) backwards;
+}
+.disc::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--coral) 0 26%, transparent 29%) 0 0 / 2.5cqw 2.5cqw;
+  opacity: 0.55;
+  -webkit-mask: linear-gradient(to top, #000 6%, transparent 60%);
+  mask: linear-gradient(to top, #000 6%, transparent 60%);
+}
+/* The portrait is clipped by the disc below its centre line and runs free above it, so the head pops out. */
+.pop {
+  position: absolute;
+  left: 1cqw;
+  bottom: calc(5cqw + var(--bd) - 1px);
+  width: 98cqw;
+  height: 98cqw;
+  clip-path: inset(-30% calc(49cqw - var(--r)) 0 calc(49cqw - var(--r)) round 0 0 var(--r) var(--r));
+}
+/* The cut-out and its die-cut plate move as one sticker: a paper rim, an ink keyline and a hard shadow,
+   all drawn by the plate, so the live picture carries no filter. */
+.cut {
+  position: relative;
+  top: 1cqw;
+  width: 100%;
+  height: 100%;
+  translate: calc(var(--mx, 0) * 1.3cqw) calc(var(--my, 0) * 0.9cqw);
+  transform-origin: 50% 100%;
+  animation:
+    rise 0.5s var(--out) 0.1s backwards,
+    squash 0.62s var(--spring) 0.1s backwards;
+}
+.cut__plate,
+.contact__plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: visible;
+}
+.cut__shadow {
+  fill: var(--ink);
+  transform: translate(9px, 7px);
+}
+.cut__rim,
+.contact__plate use {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.cut__photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.cut__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sticker {
+  --d: 24;
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(12px, 2.25cqw, 15px);
+  font-weight: 700;
+  line-height: 1.12;
+  border: var(--bw) solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  translate: calc(
+      var(--dx, 0px) + var(--mx, 0) * var(--d) * 1px + (max(var(--p, 0.5), 0.5) - 0.5) * var(--ox, 0px)
+    )
+    calc(var(--dy, 0px) + var(--my, 0) * var(--d) * 0.8px + (max(var(--p, 0.5), 0.5) - 0.5) * var(--oy, 0px));
+  rotate: var(--r);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: scale 0.25s var(--spring);
+  animation:
+    sticker-in 0.42s var(--spring) var(--t, 0.4s) backwards,
+    bob var(--bob, 5s) ease-in-out var(--bt, 0s) infinite alternate;
+}
+.sticker:hover {
+  scale: 1.06;
+}
+.sticker.is-held {
+  z-index: 6;
+  scale: 1.12;
+}
+.sticker.is-homing {
+  transition:
+    scale 0.25s var(--spring),
+    translate 0.45s var(--spring);
+}
+/* The second title: a round badge, one word to a row. No number sits on the portrait: the counts are
+   with the work they describe. The type shrinks for a long word or a third row, so the words stay
+   inside the circle. */
+.sticker--alt {
+  --r: 9deg;
+  --d: 30;
+  --ox: 90px;
+  --oy: -120px;
+  --t: 0.3s;
+  --bob: 5.6s;
+  --fit: 6.6em;
+  right: -2.5cqw;
+  top: 1cqw;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 9.6em;
+  aspect-ratio: 1;
+  background: var(--pink);
+  border-radius: 50%;
+  text-align: center;
+}
+.sticker--alt b {
+  font: 800 min(2.1em, calc(var(--fit) / (var(--w, 9) * 0.43)), calc(4.6em / var(--rows, 2))) / 0.92
+    var(--display);
+  font-stretch: 75%;
+  letter-spacing: 0.012em;
+}
+.sticker__spark {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  margin-bottom: 0.22em;
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+.sticker--loc {
+  --r: -6deg;
+  --d: 44;
+  /* a short drift: at the edge of a phone a longer one would carry it off the screen */
+  --ox: -24px;
+  --oy: -40px;
+  --t: 0.36s;
+  --bob: 6.4s;
+  --bt: -2s;
+  left: -2.5cqw;
+  top: 62cqw;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 74cqw;
+  padding: 0.55em 0.8em 0.5em 0.7em;
+  background: var(--mint);
+  border-radius: 0.8em;
+}
+.pin {
+  flex: none;
+  width: 0.85em;
+  height: 0.85em;
+  background: var(--paper);
+  border: 0.24em solid var(--ink);
+  border-radius: 50%;
+}
+/* The availability line. It can be one short line or two long ones: the pill is as wide as its words
+   and wraps them evenly. It is centred on the stage even where it is the wider of the two. It hangs
+   over the stage's bottom edge, above the lede, so it never drifts down with the scroll (see .stage). */
+.sticker--status {
+  --r: -3deg;
+  --d: 54;
+  --t: 0.48s;
+  --bob: 5s;
+  --bt: -3s;
+  left: -30cqw;
+  right: -30cqw;
+  bottom: -5cqw;
+  align-items: center;
+  gap: 0.7em;
+  width: fit-content;
+  max-width: 96cqw;
+  margin-inline: auto;
+  padding: 0.7em 1.25em 0.68em 1em;
+  background: var(--paper);
+  border-radius: 1.7em;
+  font-size: clamp(13px, 2.5cqw, 17px);
+}
+.sticker--status span {
+  max-width: 19.5em;
+  text-wrap: balance;
+}
+.dot,
+.now {
+  position: relative;
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  background: var(--mint);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.dot::after,
+.now::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  animation: ping 1.8s var(--out) infinite;
+}
+
+.shape {
+  --d: 16;
+  position: absolute;
+  z-index: 2;
+  overflow: visible;
+  fill: var(--c, var(--ink));
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  translate: calc(var(--mx, 0) * var(--d) * 1px) calc(var(--my, 0) * var(--d) * 0.8px);
+}
+.shape--a {
+  --d: 38;
+  left: 4cqw;
+  top: 16cqw;
+  width: 9cqw;
+  height: 9cqw;
+  animation:
+    pop-in 0.38s var(--spring) 0.38s backwards,
+    twinkle 3.2s ease-in-out infinite alternate;
+}
+.shape--b {
+  --c: var(--paper);
+  --d: 26;
+  right: 4cqw;
+  top: 47cqw;
+  width: 6cqw;
+  height: 6cqw;
+  animation:
+    pop-in 0.38s var(--spring) 0.42s backwards,
+    twinkle 2.6s ease-in-out -1s infinite alternate;
+}
+.shape--c {
+  --d: 48;
+  left: 9cqw;
+  bottom: 3cqw;
+  width: 10cqw;
+  height: 5cqw;
+  background: var(--pink);
+  border: var(--bw) solid var(--ink);
+  border-radius: 10cqw 10cqw 0 0;
+  rotate: -24deg;
+  animation:
+    pop-in 0.38s var(--spring) 0.46s backwards,
+    bob 4.2s ease-in-out -1.4s infinite alternate;
+}
+.shape--d {
+  --d: 34;
+  right: 3cqw;
+  bottom: 12cqw;
+  width: 17cqw;
+  height: 3.4cqw;
+  fill: none;
+  stroke-width: 4px;
+  rotate: -14deg;
+  animation:
+    pop-in 0.38s var(--spring) 0.5s backwards,
+    wiggle 1.6s ease-in-out infinite alternate;
+}
+.shape--e {
+  --c: var(--mint);
+  --d: 22;
+  left: 20cqw;
+  top: 1cqw;
+  width: 7cqw;
+  height: 7cqw;
+  rotate: calc(-18deg + (var(--p, 0.5) - 0.5) * 300deg);
+  animation:
+    pop-in 0.38s var(--spring) 0.44s backwards,
+    bob 3.8s ease-in-out -0.6s infinite alternate;
+}
+
+/* A small stage (a narrow phone, a phone on its side): smaller stickers. The place and the availability
+   line always stay. The place becomes a narrow tag, with the offset on a row of its own, so it covers
+   the shoulder and not the face; on the smallest stage the availability line moves out from over the
+   face to sit under the stage. */
+@container (max-width: 300px) {
+  .sticker--loc {
+    --ox: 0px;
+    left: -4cqw;
+    top: 63cqw;
+    padding: 0.5em 0.75em 0.45em 0.65em;
+  }
+  .sticker__sep {
+    display: block;
+    height: 0;
+    overflow: hidden;
+  }
+  .sticker--alt {
+    --fit: 6em;
+    width: 8.7em;
+  }
+  .sticker--status {
+    bottom: -9cqw;
+  }
+}
+@container (max-width: 250px) {
+  .sticker--alt {
+    display: none;
+  }
+  .sticker--status {
+    top: calc(100% + 2px);
+    bottom: auto;
+    left: -60cqw;
+    right: -60cqw;
+    max-width: 106cqw;
+    padding: 0.6em 1em 0.58em 0.85em;
+    font-size: 12px;
+  }
+  .sticker--status span {
+    max-width: 12.5em;
+  }
+}
+
+/* Phones: the two buttons share the row equally, so each has about half a phone for its label. Up to
+   430 px the labels are a size smaller; under 390 px the icons go too. That leaves every label room
+   to spare at every width (one that still does not fit wraps: see .btn__face). */
+@media (max-width: 429.98px) {
+  .hero__cta {
+    gap: 12px;
+  }
+  .hero__cta .btn__face,
+  .hero__cta .btn--lg:not(.btn--blue) .btn__face {
+    gap: 0.5em;
+    padding-inline: 0.8em;
+    font-size: 0.9375rem;
+  }
+  .hero__cta .btn--blue .btn__face {
+    padding-inline: 0.8em 0.6em;
+  }
+}
+@media (max-width: 389.98px) {
+  .hero__cta .ico {
+    display: none;
+  }
+  .hero__cta .btn__face,
+  .hero__cta .btn--lg:not(.btn--blue) .btn__face,
+  .hero__cta .btn--blue .btn__face {
+    padding-inline: 0.5em;
+  }
+}
+@media (max-width: 359.98px) {
+  .hero__cta .btn__face {
+    min-height: 50px;
+  }
+}
+
+@media (min-width: 560px) {
+  /* From here the seal follows the end of the first row. It hangs low enough to reach the second row,
+     so in this one-column layout it keeps clear of the whole of that row too. It is drawn only while it
+     ends inside its column (or in the gap beside it). */
+  .seal {
+    --want: clamp(104px, calc(var(--fs-hero) * 1.22), 176px);
+    --at: calc(var(--fs-hero) * max(var(--row1, 2.96) + 0.29, var(--row2, 3.47) + 0.13));
+    --room: calc(100cqw + 16px - var(--at));
+    /* never so large against the type (a long headline is set smaller) that it reaches the third row */
+    --size: min(var(--want), var(--fs-hero) * 1.88);
+    --on: clamp(0px, (var(--room) - var(--want)) * 1000, 1px);
+    top: -3px;
+    right: auto;
+    left: var(--at);
+  }
+  .hero__id {
+    flex-direction: row;
+    align-items: center;
+  }
+  .btn--lg .btn__face {
+    min-height: 58px;
+  }
+}
+
+/* Two columns: the stage sits beside the headline. On a tablet held upright the name, the headline and
+   the buttons stack on the left, and the lede runs the full width underneath. */
+@media (min-width: 700px) {
+  /* the left column is the wider one: the last row of the headline has to fit inside it */
+  .hero__grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-areas:
+      'id stage'
+      'title stage'
+      'cta stage'
+      'lede lede'
+      'links links';
+    column-gap: clamp(20px, 3vw, 52px);
+  }
+  /* Higher up, the seal only dips into the top of the second row: lower-case letters there may run
+     a little way under its curve, tall ones hardly at all. */
+  .seal {
+    --at: calc(
+      var(--fs-hero) * max(var(--row1, 2.96) + 0.29, var(--row2, 3.47) - 0.28, var(--row2t, 2) - 0.08)
+    );
+    top: -12px;
+  }
+  .sticker--loc {
+    left: 0;
+    top: 69cqw;
+  }
+  .hero__cta {
+    grid-template-columns: max-content;
+    margin-top: clamp(18px, 3svh, 28px);
+    padding-right: 0;
+  }
+  .hero__lede {
+    max-width: 40em;
+    margin-top: clamp(26px, 4svh, 40px);
+  }
+  .hero__links {
+    margin-top: 10px;
+  }
+  .stage {
+    width: min(100%, calc(100svh - 190px));
+    margin: 0;
+    justify-self: end;
+    align-self: center;
+  }
+}
+
+@media (min-width: 960px) {
+  .hero {
+    display: grid;
+    min-height: calc(100svh - 72px - 46px);
+    padding: clamp(14px, 2.4svh, 28px) 0 clamp(108px, 13svh, 126px);
+  }
+  .hero__grid {
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-areas:
+      '. stage'
+      'id stage'
+      'title stage'
+      'lede stage'
+      'cta stage'
+      '. stage';
+  }
+  /* Here it ends above the lower-case letters of the second row: only a tall one can meet it. It
+     starts a little above the headline, and never hangs lower than 1.08 em under the headline's top:
+     that holds where the seal is large against the type (a long headline, set smaller). */
+  .seal {
+    --want: clamp(88px, calc(var(--fs-hero) * 1.22), 176px);
+    --at: calc(var(--fs-hero) * max(var(--row1, 2.96) + 0.2, var(--row2t, 2) - 0.22));
+    top: min(calc(var(--fs-hero) * -0.14), calc(var(--fs-hero) * 1.08 - var(--size)));
+  }
+  .nameplate {
+    font-size: 1.625rem;
+  }
+  .hero__role {
+    font-size: 0.875rem;
+  }
+  .hero__lede {
+    max-width: 31em;
+    margin-top: clamp(16px, 2.6svh, 26px);
+  }
+  /* The profile links take a row of their own under the buttons at every width. Left to wrap by
+     themselves they sat beside the buttons in the fallback font and under them in DM Sans, and the
+     whole hero jumped when the font arrived. */
+  .hero__actions {
+    grid-area: cta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px clamp(14px, 1.4vw, 22px);
+    margin-top: clamp(18px, 3svh, 28px);
+  }
+  .hero__cta {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: clamp(12px, 1.25vw, 18px);
+    margin-top: 0;
+  }
+  .hero__links {
+    flex-basis: 100%;
+    gap: 2px 18px;
+    margin-top: 0;
+  }
+  .btn--lg .btn__face {
+    min-height: 60px;
+    padding-inline: 1.1em 0.8em;
+    font-size: clamp(1rem, 1.25vw, 1.125rem);
+  }
+  .btn--lg:not(.btn--blue) .btn__face {
+    padding-inline: 1.1em;
+  }
+  .stage {
+    width: min(100%, calc(100svh - 262px), 45rem);
+    translate: 0 calc((max(var(--p, 0.5), 0.5) - 0.5) * 120px);
+  }
+  .sticker--alt {
+    --fit: 7.8em;
+    right: -3cqw;
+    top: 5cqw;
+    width: 11em;
+  }
+  /* On the shoulder, inside the stage. The lede ends right beside the stage, so this sticker follows the
+     pointer only a little and does not drift sideways with the scroll: it never reaches the words. */
+  .sticker--loc {
+    --d: 12;
+    --ox: 0px;
+    left: -1cqw;
+    top: 67cqw;
+    padding: 0.62em 0.95em 0.56em 0.8em;
+    font-size: clamp(13px, 2.4cqw, 16px);
+  }
+  /* beside the text, not above it: here the pill may drift down as the hero scrolls away */
+  .sticker--status {
+    --oy: 90px;
+    bottom: -3cqw;
+  }
+  /* the headline rows drift apart as the hero scrolls away */
+  .line:nth-child(odd) {
+    translate: calc((max(var(--p, 0.5), 0.5) - 0.5) * -90px) 0;
+  }
+  .line:nth-child(even) {
+    translate: calc((max(var(--p, 0.5), 0.5) - 0.5) * 70px) 0;
+  }
+}
+
+/* a short laptop screen: closer rows, so the buttons and the profile links stay above the fold */
+@media (min-width: 960px) and (max-height: 700px) {
+  .hero {
+    padding-top: 10px;
+  }
+  .hero__titlewrap {
+    margin-top: 10px;
+  }
+  /* the lede starts clear of the shadow under the headline's sticker; the buttons give that room back */
+  .hero__lede {
+    margin-top: 18px;
+  }
+  .hero__actions {
+    margin-top: 10px;
+  }
+}
+
+/* A phone on its side. The first screen holds the name, the headline, both buttons and the portrait;
+   the lede follows underneath. */
+@media (min-width: 560px) and (max-height: 480px) {
+  .hero {
+    display: block;
+    min-height: 0;
+    padding-top: 10px;
+  }
+  .hero__grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'id id'
+      'title stage'
+      'cta stage'
+      'lede lede'
+      'links links';
+    column-gap: 20px;
+  }
+  .nameplate {
+    font-size: 1.25rem;
+  }
+  .hero__titlewrap {
+    margin-top: 8px;
+  }
+  .hero__actions {
+    display: contents;
+  }
+  .hero__cta {
+    display: flex;
+    flex-wrap: nowrap;
+    align-self: start;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .hero__links {
+    margin-top: 6px;
+  }
+  .btn--lg .btn__face {
+    min-height: 50px;
+    font-size: 1rem;
+  }
+  /* in the corner of the column again, as on an upright phone */
+  .seal {
+    --want: clamp(84px, 26svh, 112px);
+    --room: calc(100cqw - var(--fs-hero) * (var(--rows12, 3.5) + 0.3));
+    --size: min(var(--want), var(--room), var(--fs-hero) * 1.88);
+    --on: clamp(0px, (var(--room) - 72px) * 1000, 1px);
+    left: auto;
+    right: 0;
+  }
+  .hero__lede {
+    max-width: 44em;
+    margin-top: 28px;
+  }
+  .stage {
+    width: min(100%, calc(100svh - 136px));
+    justify-self: center;
+    align-self: start;
+    margin: 6px 0 0;
+    /* the lede is under the stage again: nothing drifts down over it */
+    translate: none;
+  }
+  .sticker--status {
+    --oy: 0px;
+  }
+  /* the pill hangs a little below the stage: the lede starts clear of it and of its shadow */
+  .stage:has(.sticker--status) {
+    margin-bottom: 20px;
+  }
+  /* the place hangs from the stage by its right end: longer words reach into the empty column, not over
+     the face */
+  @container (max-width: 300px) {
+    .sticker--loc {
+      left: auto;
+      right: 66cqw;
+      top: 62cqw;
+      width: max-content;
+    }
+  }
+}
+
+@media (min-width: 560px) and (max-width: 699.98px) and (max-height: 480px) {
+  .hero__cta .ico {
+    display: none;
+  }
+}
+/* The smallest stages of all (see the container rule): the availability line sits under the stage,
+   and the stage leaves it the room. */
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 480px),
+  (min-width: 560px) and (max-height: 386px) {
+  .stage:has(.sticker--status) {
+    margin-bottom: 70px;
+  }
+}
+
+/* ------------------------------------------------------------------- 6. Tapes */
+
+.tapes {
+  position: relative;
+  z-index: 4;
+  height: 150px;
+  margin: -96px 0 -54px;
+  overflow-x: clip;
+  pointer-events: none;
+}
+.tape {
+  position: absolute;
+  left: -4vw;
+  right: -4vw;
+  padding: 13px 0 11px;
+  border-block: var(--bw) solid var(--ink);
+}
+.tape--a {
+  top: 52px;
+  background: var(--ink);
+  color: var(--paper);
+  rotate: -2.2deg;
+}
+.tape--b {
+  top: 44px;
+  background: var(--yellow);
+  color: var(--ink);
+  rotate: 1.7deg;
+}
+.tape__track {
+  display: flex;
+  width: max-content;
+  translate: calc(var(--p, 0.5) * -240px) 0;
+  animation: marquee 64s linear infinite;
+  will-change: transform;
+}
+.tape--b .tape__track {
+  translate: calc(var(--p, 0.5) * 240px - 240px) 0;
+  animation-duration: 78s;
+  animation-direction: reverse;
+}
+.tape__group {
+  display: flex;
+  flex: none;
+}
+.tape__group li {
+  display: flex;
+  align-items: center;
+  font: 800 clamp(1.25rem, 2.1vw, 1.75rem) / 1 var(--display-caps);
+  font-stretch: 75%;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tape__group li::after {
+  content: '';
+  width: 0.82em;
+  height: 0.82em;
+  margin: 0 0.8em;
+  background: var(--star, var(--coral));
+  clip-path: var(--spark);
+}
+.tape--a li:nth-child(4n + 1) {
+  --star: var(--yellow);
+}
+.tape--a li:nth-child(4n + 2) {
+  --star: var(--pink);
+}
+.tape--a li:nth-child(4n + 3) {
+  --star: var(--mint);
+}
+.tape--b li {
+  --star: var(--ink);
+}
+/* a mouse resting on a tape stops it, so a word can be read */
+@media (hover: hover) and (pointer: fine) {
+  .tape {
+    pointer-events: auto;
+  }
+  .tapes:hover .tape__track,
+  .tape--status:hover .tape__track {
+    animation-play-state: paused;
+  }
+}
+/* The names of the technologies are only here, so they have to be readable. Where a moving tape would
+   show two or three at a time (phones and tablets), where no pointer can stop it, and where motion is
+   reduced, the ink tape is a still band with the whole list on it, wrapped. The yellow tape behind it
+   repeats the list as decoration, and goes on moving. */
+@media (max-width: 959.98px), (hover: none), (prefers-reduced-motion: reduce) {
+  .tapes {
+    height: auto;
+    margin: -82px 0 -38px;
+    padding: 42px 0 0;
+  }
+  .tape--b {
+    top: 10px;
+    rotate: 2.4deg;
+  }
+  .tape--a {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin-inline: -4vw;
+    padding: 16px calc(4vw + var(--gutter)) 14px;
+    rotate: -1.6deg;
+  }
+  .tape--a .tape__track {
+    display: block;
+    width: auto;
+    translate: none;
+    animation: none;
+    will-change: auto;
+  }
+  .tape--a .tape__group {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 0;
+  }
+  .tape--a .tape__group li::after {
+    margin-inline: 0.5em;
+  }
+  .tape--a .tape__group[aria-hidden='true'],
+  .tape--a .tape__group li:last-child::after {
+    display: none;
+  }
+}
+/* Two columns or a wide screen: the profile links end right above the tapes, which leave them room. */
+@media (min-width: 700px) and (max-width: 959.98px), (min-width: 700px) and (hover: none) {
+  .tapes {
+    margin-top: -62px;
+  }
+}
+
+/* --------------------------------------------------------------- 7. Statement */
+
+/* The long headline, said once and loud, on the first colour block. The tapes cross its top edge. */
+.pitch {
+  padding: clamp(82px, 9vw, 128px) 0 clamp(52px, 6vw, 86px);
+}
+.pitch__inner {
+  position: relative;
+}
+.statement {
+  max-width: 13.4em;
+  font-family: var(--display);
+  /* as large as the sticker phrase allows on one row, within the range for the screen */
+  font-size: min(
+    calc((100vw - 2 * var(--gutter)) / (var(--accent-ch, 24) * 0.367)),
+    clamp(2.4rem, 11.4vw, 3.75rem)
+  );
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: 0.006em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.hl--yellow {
+  --hl-r: -1.5deg;
+  margin: 0.05em 0;
+}
+.statement {
+  position: relative;
+  z-index: 1;
+}
+.pitch__deco {
+  display: none;
+}
+.deco {
+  position: absolute;
+  overflow: visible;
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.deco--burst {
+  right: 2%;
+  top: 50%;
+  width: clamp(150px, 15.5vw, 228px);
+  aspect-ratio: 1;
+  fill: var(--pink);
+  translate: 0 -56%;
+  rotate: calc(var(--p, 0.5) * 300deg);
+  animation: spin 48s linear infinite;
+}
+.deco--spark {
+  right: 72%;
+  top: -4%;
+  width: clamp(44px, 4.6vw, 70px);
+  aspect-ratio: 1;
+  fill: var(--yellow);
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+/* the half-disc hangs from the end of the statement's words, just past its full stop */
+.statement__end {
+  display: none;
+}
+.deco--half {
+  left: 0.2em;
+  top: -0.16em;
+  width: clamp(64px, 7vw, 104px);
+  aspect-ratio: 2;
+  background: var(--mint);
+  border: var(--bw) solid var(--ink);
+  border-radius: 999px 999px 0 0;
+  rotate: calc(24deg - var(--p, 0.5) * 60deg);
+}
+@media (min-width: 720px) {
+  .statement {
+    font-size: clamp(3.4rem, 5.4vw, 5.25rem);
+  }
+}
+@media (min-width: 1000px) {
+  .pitch__deco {
+    display: block;
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 30%;
+  }
+  .statement__end {
+    display: block;
+  }
+}
+
+/* ------------------------------------------------------------------- 8. About */
+
+/* Paper, big type, and one loud object: an ink checklist on a turning starburst, ticked off on arrival. */
+.about {
+  padding-top: clamp(64px, 8vw, 116px);
+}
+.about__grid {
+  --col-gap: clamp(36px, 5.5vw, 88px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 3.4vw, 44px) var(--col-gap);
+}
+.about__head {
+  position: relative;
+}
+.hl--pink {
+  --hl-bg: var(--pink);
+  --hl-r: -3deg;
+}
+.head__deco--about {
+  left: 0.42em;
+  top: -0.91em;
+  width: clamp(40px, 5vw, 76px);
+  aspect-ratio: 1;
+  fill: var(--mint);
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+.head__deco--about2 {
+  display: none;
+  left: 0.29em;
+  top: -0.09em;
+  width: clamp(90px, 10vw, 150px);
+  aspect-ratio: 5;
+  fill: none;
+  stroke-width: 5px;
+  rotate: -8deg;
+  animation: wiggle 1.6s ease-in-out infinite alternate;
+}
+.about__lead {
+  max-width: 31em;
+  font-size: clamp(1.125rem, 5vw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.36;
+  text-wrap: pretty;
+}
+.about__more {
+  display: grid;
+  gap: 14px clamp(24px, 3vw, 40px);
+  max-width: 50em;
+  margin-top: clamp(18px, 2.4vw, 28px);
+  font-size: 1.0625rem;
+}
+.about__more p {
+  text-wrap: pretty;
+}
+/* a stroke of highlighter under a phrase the rest of the page is built on */
+.mk {
+  margin: 0 -0.1em;
+  padding: 0 0.1em;
+  background: linear-gradient(to top, var(--mk, var(--yellow)) 46%, transparent 46%);
+  color: inherit;
+  border-radius: 0.18em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.mk--1 {
+  --mk: var(--pink);
+}
+.mk--2 {
+  --mk: var(--mint);
+}
+
+.todo-wrap {
+  --peek: clamp(34px, 4.4vw, 52px);
+  position: relative;
+  align-self: center;
+  margin-block: calc(var(--peek) + 10px) calc(var(--peek) + 14px);
+  padding-right: 10px;
+}
+/* as tall as the card plus the same peek above and below, whatever the card's width */
+.todo__burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: auto;
+  height: calc(100% + 2 * var(--peek));
+  max-width: none;
+  aspect-ratio: 1;
+  overflow: visible;
+  fill: var(--pink);
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  translate: -50% -50%;
+  rotate: calc(var(--p, 0.5) * 140deg);
+  animation: spin 90s linear infinite;
+}
+.todo {
+  position: relative;
+  padding: clamp(22px, 2.6vw, 34px) clamp(20px, 2.4vw, 32px) clamp(10px, 1.4vw, 18px);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 28px;
+  box-shadow: 10px 10px 0 var(--yellow);
+}
+.todo__title {
+  color: var(--yellow);
+  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  line-height: 0.9;
+}
+.todo__list {
+  margin-top: clamp(12px, 1.4vw, 18px);
+}
+.todo__list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border-top: 2px dashed rgba(255, 248, 238, 0.34);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--tc, var(--yellow));
+  color: var(--ink);
+  border-radius: 50%;
+  rotate: var(--tr, -6deg);
+  transition:
+    rotate 0.3s var(--spring),
+    scale 0.3s var(--spring);
+}
+.tick .ico {
+  width: 62%;
+  height: 62%;
+  stroke-width: 3.6;
+}
+.todo__list li:nth-child(5n + 2) .tick {
+  --tc: var(--pink);
+  --tr: 5deg;
+}
+.todo__list li:nth-child(5n + 3) .tick {
+  --tc: var(--mint);
+  --tr: -3deg;
+}
+.todo__list li:nth-child(5n + 4) .tick {
+  --tc: var(--coral);
+  --tr: 7deg;
+}
+.todo__list li:nth-child(5n) .tick {
+  --tc: var(--paper);
+  --tr: -8deg;
+}
+.todo__list li:hover .tick {
+  rotate: 14deg;
+  scale: 1.18;
+}
+.todo__spark {
+  position: absolute;
+  right: -6px;
+  top: -18px;
+  width: clamp(44px, 5vw, 68px);
+  aspect-ratio: 1;
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  animation: twinkle 2.8s ease-in-out -0.8s infinite alternate;
+}
+
+/* phones: a shorter card, on a burst that peeks out a little less */
+@media (max-width: 639.98px) {
+  .todo-wrap {
+    --peek: 24px;
+  }
+  .todo__list li {
+    padding: 8px 0;
+  }
+}
+@media (min-width: 640px) {
+  .todo__burst {
+    left: 84%;
+  }
+  .about__more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .todo__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(20px, 3vw, 36px);
+  }
+  .head__deco--about2 {
+    display: block;
+  }
+}
+@media (min-width: 1000px) {
+  .about__grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      'head card'
+      'bio card';
+    grid-template-rows: auto 1fr;
+  }
+  .about__head {
+    grid-area: head;
+  }
+  .about__bio {
+    grid-area: bio;
+  }
+  .todo-wrap {
+    grid-area: card;
+  }
+  /* beside the text: the burst may reach into the gap between the columns, never into the words */
+  .todo__burst {
+    left: 50%;
+    max-width: calc(100% + 2 * (var(--col-gap) - 18px));
+  }
+  .todo__list {
+    display: block;
+  }
+}
+
+/* --------------------------------------------------------- 9. Working with AI */
+
+/* The one ink block of the page. Its centrepiece is a fat yellow star; the three counts are stickers
+   stuck on it (the stickers that used to circle the portrait), and the principles are numbered cards on
+   tilted colour plates. On a phone the same content is a short list of counts and a stack of cards. */
+.ai {
+  /* the star, while it sits in the corner of the heading (up to 1000 px) */
+  --star: clamp(76px, 22vw, 150px);
+  padding-top: clamp(56px, 7vw, 100px);
+}
+.ai__top {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 36px);
+}
+/* The corner the star sits in is kept free by a float of the star's size: the title wraps beside it
+   and the intro runs round it, whatever their length. The title is its own block formatting context,
+   so its rows are still balanced; a title too wide to sit beside the star starts under it. */
+@media (max-width: 999.98px) {
+  .ai__head::before {
+    content: '';
+    float: right;
+    width: calc(var(--star) + 16px);
+    height: calc(var(--star) - 4px);
+  }
+  .ai .head__title {
+    display: flow-root;
+    min-width: min-content;
+  }
+}
+.hl--ai {
+  --hl-sh: var(--coral);
+  --hl-r: -3deg;
+  margin-top: 0.06em;
+}
+.ai__intro {
+  max-width: 36em;
+  margin-top: clamp(16px, 2vw, 26px);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* the sentence that leads into the rules */
+.ai__punch {
+  color: var(--yellow);
+  font-weight: 700;
+}
+/* on a tablet a one-row title leaves the intro beside the star: it keeps to its own side of it */
+@media (min-width: 700px) and (max-width: 999.98px) {
+  .ai__intro {
+    max-width: min(36em, 100% - var(--star) - 16px);
+  }
+}
+
+/* the star is drawn twice: the second one, in coral, is its hard shadow */
+.ai__star {
+  --sx: 0px;
+  --sy: 0px;
+  position: absolute;
+  right: -8px;
+  top: -12px;
+  width: var(--star);
+  aspect-ratio: 1;
+  max-width: none;
+  overflow: visible;
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  translate: var(--sx) var(--sy);
+  rotate: calc(-10deg + (var(--p, 0.5) - 0.5) * 150deg);
+  animation: breathe 5.2s ease-in-out infinite alternate;
+}
+.ai__star--shade {
+  --sx: 6px;
+  --sy: 6px;
+  fill: var(--coral);
+  stroke: var(--coral);
+}
+.ai__bit {
+  display: none;
+}
+
+/* The counts. A phone gets them as one ruled strip, each count over its label: as many to a row as fit
+   in columns of 84 px or more, so three on any phone, however many there are. */
+.ai__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 0 14px;
+  border-block: 2px dashed rgba(255, 248, 238, 0.42);
+}
+.fact {
+  padding: 10px 0;
+}
+.fact dt {
+  color: var(--fc, var(--yellow));
+  font: 800 2.5rem/0.9 var(--display);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fact dd {
+  margin-top: 5px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  /* a word longer than its column breaks instead of running into the next count */
+  overflow-wrap: anywhere;
+}
+.fact--1 {
+  --fc: var(--pink);
+}
+.fact--2 {
+  --fc: var(--mint);
+}
+/* should there be exactly four, a phone gets two rows of two, not three and one */
+@media (max-width: 479.98px) {
+  .ai__facts:has(.fact:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* From a tablet up they are stickers: a pink disc and two tags, each sized by its own words. */
+@media (min-width: 700px) {
+  .ai__facts {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px 28px;
+    padding: 10px 0 6px;
+    border: 0;
+  }
+  .fact {
+    --d: 18;
+    display: flex;
+    gap: 0.6em;
+    padding: 0.65em 1.05em 0.6em 0.85em;
+    color: var(--ink);
+    font-size: clamp(13px, 1.9vw, 16px);
+    font-weight: 700;
+    line-height: 1.12;
+    border: var(--bw) solid var(--ink);
+    border-radius: 1.2em;
+    box-shadow: 5px 5px 0 var(--ink);
+    rotate: var(--r, 0deg);
+    translate: calc(var(--tx, 0px) + var(--mx, 0) * var(--d) * 1px)
+      calc(var(--ty, 0px) + var(--my, 0) * var(--d) * 0.8px);
+    animation: bob var(--bob, 5s) ease-in-out var(--bt, 0s) infinite alternate;
+  }
+  .fact dt {
+    color: inherit;
+    font-size: 3.3em;
+    line-height: 0.8;
+  }
+  .fact dd {
+    max-width: 8.4em;
+    margin-top: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    overflow-wrap: normal;
+  }
+  .fact--0 {
+    --r: -7deg;
+    --d: 26;
+    --bob: 5.6s;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    width: max(9.8em, calc(var(--w, 9) * 0.62em + 3em));
+    aspect-ratio: 1;
+    padding: 0;
+    background: var(--pink);
+    border-radius: 50%;
+    text-align: center;
+  }
+  .fact--0 dd {
+    max-width: calc(var(--w, 9) * 0.62em);
+    min-width: 6.6em;
+    margin-top: 0.32em;
+  }
+  .fact--1 {
+    --r: 5deg;
+    --d: 38;
+    --bob: 6.4s;
+    --bt: -2s;
+    background: var(--blue);
+    color: var(--paper);
+  }
+  .fact--1 dt {
+    color: var(--yellow);
+  }
+  .fact--2 {
+    --r: -4deg;
+    --d: 14;
+    --bob: 4.6s;
+    --bt: -1.2s;
+    background: var(--mint);
+  }
+}
+
+/* the principles */
+.rules {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  margin-top: clamp(22px, 4vw, 52px);
+  padding-right: 8px;
+}
+/* The card keeps a slight tilt in its colour plate; the face with the words stays level. */
+.rule {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 13px 17px 15px;
+  color: var(--ink);
+  border-radius: 22px;
+  isolation: isolate;
+  transition: translate 0.3s var(--spring);
+}
+.rule::before,
+.rule::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.rule::before {
+  z-index: -2;
+  background: var(--rc, var(--yellow));
+  translate: 7px 7px;
+  rotate: var(--r, -1deg);
+  transition:
+    rotate 0.3s var(--spring),
+    translate 0.3s var(--spring);
+}
+.rule::after {
+  z-index: -1;
+  background: var(--paper);
+}
+.rule:hover {
+  translate: -3px -3px;
+}
+.rule:hover::before {
+  rotate: 0deg;
+  translate: 10px 10px;
+}
+/* its number, as a sticker */
+.rule__no {
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  padding-top: 0.05em;
+  background: var(--rc, var(--yellow));
+  color: var(--rf, var(--ink));
+  font: 800 1.75rem/1 var(--display);
+  font-stretch: 75%;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--nb, 50%);
+  box-shadow: 3px 3px 0 var(--ink);
+  rotate: var(--nr, -7deg);
+  transition:
+    rotate 0.3s var(--spring),
+    scale 0.3s var(--spring);
+}
+.rule:hover .rule__no {
+  rotate: 8deg;
+  scale: 1.1;
+}
+.rule__title {
+  font-size: clamp(1.5rem, 2.1vw, 1.875rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+.rule__text {
+  grid-column: 1 / -1;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.rule--1 {
+  --rc: var(--pink);
+  --r: 1.1deg;
+  --nr: 6deg;
+  --nb: 32%;
+}
+.rule--2 {
+  --rc: var(--mint);
+  --r: -0.9deg;
+  --nr: -4deg;
+}
+.rule--3 {
+  --rc: var(--coral);
+  --r: 1.2deg;
+  --nr: 8deg;
+  --nb: 32%;
+}
+.rule--4 {
+  --rc: var(--blue);
+  --rf: var(--paper);
+  --r: -1.2deg;
+  --nr: -6deg;
+}
+.rule--5 {
+  --r: 0.9deg;
+  --nr: 5deg;
+  --nb: 32%;
+}
+@media (min-width: 640px) {
+  .rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 42px clamp(18px, 2.2vw, 30px);
+    padding-top: 24px;
+  }
+  .rule {
+    display: block;
+    padding: 40px clamp(20px, 2vw, 26px) clamp(20px, 2vw, 26px);
+  }
+  .rule__no {
+    position: absolute;
+    left: clamp(16px, 1.8vw, 22px);
+    top: 0;
+    font-size: 2.25rem;
+    translate: 0 -50%;
+  }
+  .rule__text {
+    margin-top: 10px;
+  }
+}
+@media (min-width: 1000px) {
+  .ai__top {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+    align-items: center;
+    column-gap: clamp(28px, 4vw, 60px);
+  }
+  /* the stage: the star fills it, and the stickers sit on the star */
+  .ai__stage {
+    container-type: inline-size;
+    position: relative;
+    display: grid;
+    align-items: center;
+    aspect-ratio: 1 / 0.8;
+  }
+  .ai__star {
+    left: 50%;
+    right: auto;
+    top: 50%;
+    width: 98cqw;
+    translate: calc(-50% + var(--sx) + var(--mx, 0) * -12px) calc(-50% + var(--sy) + var(--my, 0) * -10px);
+    rotate: calc(-6deg + (var(--p, 0.5) - 0.5) * 110deg);
+  }
+  .ai__star--shade {
+    --sx: 2.4cqw;
+    --sy: 2.4cqw;
+  }
+  .ai__facts {
+    gap: 3cqw 4cqw;
+    padding: 0;
+  }
+  .fact {
+    font-size: clamp(13px, 3.15cqw, 16px);
+  }
+  .fact--0 {
+    --tx: -2cqw;
+    --ty: 3cqw;
+  }
+  .fact--1 {
+    --tx: 2cqw;
+    --ty: -7cqw;
+  }
+  .fact--2 {
+    --tx: 10cqw;
+    --ty: -3cqw;
+  }
+  /* Those offsets arrange three stickers. With more, the stickers keep to the rows they wrap into, a
+     size smaller, so none lands on another. */
+  .ai__facts:has(.fact:nth-child(4)) {
+    gap: 2.4cqw 3cqw;
+  }
+  .ai__facts:has(.fact:nth-child(4)) .fact {
+    --tx: 0px;
+    --ty: 0px;
+    font-size: clamp(12px, 2.7cqw, 14px);
+  }
+  .ai__bit {
+    --d: 30;
+    position: absolute;
+    display: block;
+    overflow: visible;
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    translate: calc(var(--mx, 0) * var(--d) * 1px) calc(var(--my, 0) * var(--d) * 0.8px);
+  }
+  .ai__bit--a {
+    left: 2cqw;
+    top: 4cqw;
+    width: 9cqw;
+    height: 9cqw;
+    animation: twinkle 3.2s ease-in-out infinite alternate;
+  }
+  .ai__bit--b {
+    --d: 44;
+    right: 3cqw;
+    bottom: 6cqw;
+    width: 6cqw;
+    height: 6cqw;
+    fill: var(--mint);
+    animation: twinkle 2.6s ease-in-out -1s infinite alternate;
+  }
+  .ai__bit--c {
+    --d: 20;
+    left: 8cqw;
+    bottom: 3cqw;
+    width: 11cqw;
+    height: 5.5cqw;
+    background: var(--pink);
+    border: var(--bw) solid var(--paper);
+    border-radius: 11cqw 11cqw 0 0;
+    rotate: -22deg;
+    animation: bob 4.2s ease-in-out -1.4s infinite alternate;
+  }
+  .rules {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------------------------------------------------- 10. Work */
+
+.hl--blue {
+  --hl-bg: var(--blue);
+  --hl-fg: var(--paper);
+  --hl-r: 3deg;
+}
+.head__deco--work {
+  right: 0;
+  bottom: calc(100% - 6px);
+  width: clamp(72px, 9vw, 132px);
+  aspect-ratio: 1;
+  fill: var(--pink);
+  rotate: calc(var(--p, 0.5) * 240deg);
+  animation: spin 36s linear infinite;
+}
+
+/* The platform's numbers open the section, beside the work they describe: tiles in one row on a wide
+   screen, three rows on a phone. Their label is stuck on the corner of the first tile. */
+.nums {
+  margin-bottom: clamp(36px, 4.6vw, 64px);
+}
+.nums__title {
+  --tab: var(--blue);
+  position: relative;
+  z-index: 1;
+  margin: 0 0 -9px clamp(8px, 1.2vw, 18px);
+}
+/* Rows always fill, whatever the number of tiles: a tile grows by its share (`flex-grow`) and a row
+   breaks where the next tile's least width (`min-width`) no longer fits. A phone has two to a row. */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(12px, 1.7vw, 24px);
+  padding-right: 8px;
+}
+/* The tile keeps a slight tilt in its shadow plate; the face with the words stays level. */
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s3);
+  flex: 1 1 0;
+  min-width: 40%;
+  min-height: clamp(124px, 13.4vw, 196px);
+  padding: clamp(13px, 1.5vw, 22px) clamp(14px, 1.6vw, 24px) clamp(14px, 1.5vw, 22px);
+  color: var(--ink);
+  border: var(--bw) solid transparent;
+  border-radius: clamp(18px, 1.9vw, 26px);
+  container-type: inline-size;
+  isolation: isolate;
+  transition: translate 0.3s var(--spring);
+}
+.tile::before,
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--bw) * -1);
+  border-radius: inherit;
+}
+.tile::before {
+  z-index: -2;
+  background: var(--shade, var(--ink));
+  translate: 7px 7px;
+  rotate: var(--r);
+  transition:
+    rotate 0.3s var(--spring),
+    translate 0.3s var(--spring);
+}
+.tile::after {
+  z-index: -1;
+  background: var(--tile);
+  border: var(--bw) solid var(--ink);
+}
+.tile:hover {
+  translate: -3px -3px;
+}
+.tile:hover::before {
+  rotate: 0deg;
+  translate: 10px 10px;
+}
+.tile__num {
+  display: block;
+  /* as large as the screen allows, and never wider than the room beside the tile's drawing (--art is
+     the width the drawing takes, --em the figure's own width in ems, measured by the page), however long
+     the figure is and however narrow the tile */
+  font: 800 min(clamp(3.6rem, 7.4vw, 6.75rem), calc((100cqi - var(--art, 0px)) / var(--em, 0.8))) / 0.8
+    var(--display);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.006em;
+  white-space: nowrap;
+}
+.tile__label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tile__text {
+  max-width: 13ch;
+  font-size: clamp(0.9375rem, 1.25vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+  /* a word wider than a narrow tile breaks instead of running out of it */
+  overflow-wrap: break-word;
+}
+/* the first of every five takes a full row on a phone */
+.tile:nth-child(5n + 1) {
+  min-width: 100%;
+}
+.tile:nth-child(5n + 1) .tile__text {
+  max-width: min(17ch, 100% - var(--art, 104px));
+}
+/* --cell is the size of one piece of the tile's drawing, --art the width the whole drawing takes */
+.tile--0 {
+  --tile: var(--paper);
+  --r: -1.2deg;
+  --cell: clamp(18px, 1.95vw, 28px);
+  --cgap: clamp(4px, 0.5vw, 7px);
+  --art: calc(4 * var(--cell) + 3 * var(--cgap) + 12px);
+}
+.tile--1 {
+  --tile: var(--pink);
+  --r: 1.3deg;
+  --cell: clamp(12px, 1.3vw, 18px);
+  --art: calc(3 * var(--cell) + 18px);
+}
+.tile--2 {
+  --tile: var(--mint);
+  --r: -1deg;
+  --cell: min(7px, calc(54cqi / var(--cols, 5)));
+  --art: calc(var(--cols, 5) * var(--cell) + 14px);
+}
+.tile--3 {
+  --tile: var(--coral);
+  --r: 1.2deg;
+}
+.tile--4 {
+  --tile: var(--ink);
+  --shade: var(--blue);
+  --r: -1.4deg;
+  --cell: clamp(14px, 1.5vw, 21px);
+  --art: calc(3 * var(--cell) + 18px);
+  color: var(--paper);
+}
+.tile--4 .tile__num {
+  color: var(--yellow);
+}
+
+/* small decorative counters inside the tiles */
+.art {
+  position: absolute;
+  right: clamp(12px, 1.5vw, 20px);
+  top: clamp(14px, 1.6vw, 22px);
+}
+.art--apps {
+  top: 50%;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: var(--cgap);
+  translate: 0 -50%;
+}
+.art--apps i {
+  width: var(--cell);
+  aspect-ratio: 1;
+  background: var(--c, var(--paper));
+  border: 2.5px solid var(--ink);
+  border-radius: 30%;
+  animation: blip 3.6s ease-in-out infinite;
+}
+.art--apps i:nth-child(4n + 2) {
+  animation-delay: 0.14s;
+}
+.art--apps i:nth-child(4n + 3) {
+  animation-delay: 0.28s;
+}
+.art--apps i:nth-child(4n) {
+  animation-delay: 0.42s;
+}
+.art--apps i:nth-child(5n + 1) {
+  --c: var(--blue);
+}
+.art--apps i:nth-child(5n + 2) {
+  --c: var(--yellow);
+}
+.art--apps i:nth-child(5n + 3) {
+  --c: var(--pink);
+}
+.art--apps i:nth-child(5n + 4) {
+  --c: var(--mint);
+}
+.art--apps i:nth-child(5n) {
+  --c: var(--coral);
+}
+.art--dots {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+}
+.art--dots i {
+  width: var(--cell);
+  aspect-ratio: 1;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+}
+.art--dots i:nth-child(5) {
+  background: var(--yellow);
+}
+/* one dot for each repository the figure counts (up to forty), beside the figure */
+.art--matrix {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), var(--cell));
+  grid-auto-rows: var(--cell);
+}
+.art--matrix i {
+  margin: 1px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+/* a tick, stuck on the corner of its tile */
+.art--check {
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 3.3vw, 46px);
+  aspect-ratio: 1;
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 3px 3px 0 var(--ink);
+  translate: 34% -40%;
+  rotate: 8deg;
+}
+.art--check .ico {
+  width: 58%;
+  height: 58%;
+  stroke-width: 3.5;
+}
+.art--six {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+}
+.art--six i {
+  width: var(--cell);
+  aspect-ratio: 1;
+  background: var(--c, var(--paper));
+  border-radius: 28%;
+}
+.art--six i:nth-child(1) {
+  --c: var(--pink);
+  border-radius: 50%;
+}
+.art--six i:nth-child(2) {
+  --c: var(--mint);
+}
+.art--six i:nth-child(3) {
+  --c: var(--yellow);
+  clip-path: polygon(50% 6%, 96% 92%, 4% 92%);
+  border-radius: 0;
+}
+.art--six i:nth-child(4) {
+  --c: var(--coral);
+  rotate: 45deg;
+  scale: 0.8;
+}
+.art--six i:nth-child(5) {
+  --c: var(--blue);
+  border-radius: 50% 50% 0 0;
+}
+.art--six i:nth-child(6) {
+  clip-path: var(--spark);
+  border-radius: 0;
+}
+/* tablets: a wide tile and a narrow one, then three */
+@media (min-width: 700px) {
+  .tile {
+    min-width: 26%;
+  }
+  .tile:nth-child(5n + 1) {
+    flex-grow: 2;
+    min-width: 52%;
+  }
+}
+/* wide screens: all of them in one row (up to six), the two with the widest drawings a little wider */
+@media (min-width: 1100px) {
+  .tile {
+    flex-grow: 2;
+    min-width: 120px;
+  }
+  .tile:nth-child(5n + 1),
+  .tile:nth-child(5n + 3) {
+    flex-grow: 3;
+    min-width: 160px;
+  }
+  .tile:nth-child(5n + 1) .tile__text,
+  .tile:nth-child(5n + 3) .tile__text {
+    max-width: 17ch;
+  }
+  /* the drawing sits in the top corner; the figure's row is as tall as the drawing, so the label
+     starts under both, however many lines it has */
+  .tile--0 {
+    --cell: clamp(14px, 1.35vw, 20px);
+  }
+  .art--apps {
+    top: clamp(14px, 1.6vw, 22px);
+    translate: none;
+  }
+  .tile--0 .tile__num {
+    min-height: calc(4 * var(--cell) + 3 * var(--cgap));
+  }
+}
+
+.cases {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(30px, 3vw, 40px);
+}
+/* The card's ink plate sits at a slight angle behind it; the face with the words is level. */
+.case {
+  position: relative;
+}
+.case::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  border-radius: 28px;
+  translate: 9px 10px;
+  rotate: var(--r);
+  transition:
+    rotate 0.4s var(--spring),
+    translate 0.4s var(--spring);
+}
+.case__face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  border-radius: 28px;
+  overflow: hidden;
+  transition: translate 0.4s var(--spring);
+}
+.case:hover::before {
+  rotate: 0deg;
+  translate: 10px 10px;
+}
+.case:hover .case__face {
+  translate: -6px -6px;
+}
+.case--0 {
+  --r: -1.3deg;
+  --art: var(--blue);
+}
+.case--1 {
+  --r: 1.1deg;
+  --art: var(--pink);
+}
+.case--2 {
+  --r: -0.9deg;
+  --art: var(--mint);
+}
+.case__art {
+  position: relative;
+  flex: none;
+  height: clamp(136px, 15vw, 212px);
+  background:
+    radial-gradient(circle at 2px 2px, rgba(17, 17, 17, 0.2) 1.5px, transparent 2px) 0 0 / 18px 18px,
+    var(--art);
+  border-bottom: var(--bw) solid var(--ink);
+  overflow: hidden;
+}
+/* the drawing's own box: the size of the band, except on a phone (see below) */
+.case__scene {
+  position: absolute;
+  inset: 0;
+}
+.case__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 clamp(20px, 2vw, 28px) clamp(22px, 2vw, 28px);
+}
+.case__tag {
+  position: relative;
+  align-self: flex-start;
+  margin: -17px 0 var(--s4) -4px;
+  padding: 8px 14px 7px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 999px;
+  rotate: -2deg;
+}
+.case__title {
+  font-size: var(--fs-h3);
+  line-height: 1;
+  text-wrap: balance;
+}
+.case__text {
+  margin-top: 14px;
+  text-wrap: pretty;
+}
+/* The list owns the two columns and every row borrows them, so all labels start on one line, right after
+   the widest figure. */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(4.1rem, max-content) minmax(0, 1fr);
+  column-gap: var(--s3);
+  margin-top: 22px;
+  border-top: var(--bw) solid var(--ink);
+}
+.facts div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(4.1rem, auto) minmax(0, 1fr); /* a browser without subgrid */
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: var(--s3);
+  padding: 9px 0 8px;
+  border-bottom: 2px dashed var(--ink);
+}
+.facts dt {
+  font: 800 2.75rem/0.9 var(--display);
+  font-stretch: 75%;
+}
+.facts dd {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.case .stack {
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+/* card art: abstract shapes only */
+.blocks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  gap: 8px;
+  translate: -50% -50%;
+  rotate: -10deg;
+  transition: rotate 0.5s var(--spring);
+}
+.blocks i {
+  aspect-ratio: 1;
+  background: var(--c, var(--paper));
+  border: var(--bw) solid var(--ink);
+  border-radius: 11px;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition:
+    translate 0.45s var(--spring),
+    rotate 0.45s var(--spring);
+}
+.blocks i:nth-child(1),
+.blocks i:nth-child(8) {
+  --c: var(--yellow);
+}
+.blocks i:nth-child(3) {
+  --c: var(--pink);
+}
+.blocks i:nth-child(6),
+.blocks i:nth-child(7) {
+  --c: var(--mint);
+}
+.blocks i:nth-child(5) {
+  --c: var(--coral);
+  translate: 12px -16px;
+  rotate: 14deg;
+}
+.case:hover .blocks {
+  rotate: 0deg;
+}
+.case:hover .blocks i:nth-child(5) {
+  translate: 0 0;
+  rotate: 0deg;
+}
+
+.paycard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 164px;
+  height: 102px;
+  margin: -56px 0 0 -82px;
+  border: var(--bw) solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition:
+    translate 0.45s var(--spring),
+    rotate 0.45s var(--spring);
+}
+.paycard--back {
+  background: var(--blue);
+  translate: 20px -8px;
+  rotate: 9deg;
+}
+.paycard--front {
+  background: var(--paper);
+  translate: -14px 6px;
+  rotate: -7deg;
+}
+.paycard__coin {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 30px;
+  height: 30px;
+  background: var(--yellow);
+  border: var(--bw) solid var(--ink);
+  border-radius: 50%;
+}
+.paycard__line {
+  position: absolute;
+  left: 14px;
+  bottom: 30px;
+  width: 84px;
+  height: 9px;
+  background: var(--ink);
+  border-radius: 5px;
+}
+.paycard__line--short {
+  bottom: 14px;
+  width: 48px;
+  background: var(--coral);
+}
+.paytick {
+  position: absolute;
+  left: calc(50% + 44px);
+  top: calc(50% + 10px);
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: var(--mint);
+  border: var(--bw) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 3px 3px 0 var(--ink);
+  rotate: 8deg;
+  transition:
+    scale 0.4s var(--spring),
+    rotate 0.4s var(--spring);
+}
+.paytick .ico {
+  width: 60%;
+  height: 60%;
+  stroke-width: 3.5;
+}
+.paykinds {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  gap: 5px;
+}
+.paykinds i {
+  width: 15px;
+  height: 15px;
+  background: var(--c, var(--paper));
+  border: 2.5px solid var(--ink);
+  border-radius: 5px;
+}
+.paykinds i:nth-child(6n + 1) {
+  --c: var(--yellow);
+}
+.paykinds i:nth-child(6n + 2) {
+  --c: var(--blue);
+}
+.paykinds i:nth-child(6n + 3) {
+  --c: var(--mint);
+}
+.paykinds i:nth-child(6n + 4) {
+  --c: var(--coral);
+}
+.paykinds i:nth-child(6n) {
+  --c: var(--ink);
+}
+.case:hover .paycard--back {
+  translate: 34px -12px;
+  rotate: 14deg;
+}
+.case:hover .paycard--front {
+  translate: -24px 8px;
+  rotate: -10deg;
+}
+.case:hover .paytick {
+  scale: 1.15;
+  rotate: -8deg;
+}
+
+.atom {
+  position: absolute;
+  border: var(--bw) solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.atom i {
+  position: absolute;
+}
+.atom--btn {
+  left: 8%;
+  top: 30px;
+  width: 35%;
+  height: 46px;
+  background: var(--blue);
+  border-radius: 14px;
+  rotate: -3deg;
+}
+.atom--btn i {
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 8px;
+  background: var(--paper);
+  border-radius: 4px;
+  translate: -50% -50%;
+}
+.atom--toggle {
+  right: 8%;
+  top: 34px;
+  width: 76px;
+  height: 40px;
+  background: var(--ink);
+  border-radius: 99px;
+}
+.atom--toggle i {
+  left: 3px;
+  top: 3px;
+  width: 28px;
+  height: 28px;
+  background: var(--yellow);
+  border-radius: 50%;
+  transition: translate 0.4s var(--spring);
+}
+.case:hover .atom--toggle i {
+  translate: 36px 0;
+}
+.atom--check {
+  left: calc(43% + 16px);
+  top: 36px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: var(--paper);
+  border-radius: 10px;
+  rotate: 6deg;
+}
+.atom--check .ico {
+  width: 70%;
+  height: 70%;
+  stroke-width: 3.5;
+}
+.atom--slider {
+  left: 8%;
+  bottom: 40px;
+  width: 44%;
+  height: 12px;
+  background: var(--paper);
+  border-radius: 6px;
+}
+.atom--slider i {
+  left: 58%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  background: var(--coral);
+  border: var(--bw) solid var(--ink);
+  border-radius: 50%;
+  transition: translate 0.4s var(--spring);
+}
+.case:hover .atom--slider i {
+  translate: 22px 0;
+}
+.atom--swatches {
+  right: 8%;
+  bottom: 28px;
+  display: flex;
+  border: 0;
+  box-shadow: none;
+}
+.atom--swatches i {
+  position: static;
+  width: 34px;
+  height: 34px;
+  margin-left: -10px;
+  background: var(--c, var(--pink));
+  border: var(--bw) solid var(--ink);
+  border-radius: 50%;
+}
+.atom--swatches i:nth-child(2) {
+  --c: var(--yellow);
+}
+.atom--swatches i:nth-child(3) {
+  --c: var(--blue);
+}
+.atom--swatches i:nth-child(4) {
+  --c: var(--coral);
+}
+
+/* the short rows: the rest of the current role, as many as there are */
+.more {
+  margin-top: clamp(48px, 5.5vw, 84px);
+  border-top: 4px solid var(--ink);
+}
+.more__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 18px;
+  padding: 20px 4px;
+  border-bottom: 4px solid var(--ink);
+}
+.more__shape {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+  fill: var(--c, var(--blue));
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: rotate 0.5s var(--spring);
+}
+.more__row:hover .more__shape {
+  rotate: 120deg;
+}
+.more__shape--1 {
+  --c: var(--pink);
+}
+.more__shape--2 {
+  --c: var(--coral);
+}
+.more__shape--3 {
+  --c: var(--mint);
+}
+.more__shape--4 {
+  --c: var(--paper);
+}
+.more__shape--5 {
+  fill: none;
+  stroke-width: 4px;
+}
+.more__title {
+  font-size: clamp(1.625rem, 2.5vw, 2.25rem);
+  line-height: 1;
+}
+.more__text {
+  grid-column: 2;
+  max-width: 44em;
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+
+/* Phones. The page is long there, so everything in this section sits a little closer: the tiles, the
+   cards and the short rows. Nothing is left out. */
+@media (max-width: 699.98px) {
+  .nums {
+    margin-bottom: 30px;
+  }
+  .tile {
+    gap: 8px;
+    min-height: 104px;
+    padding: 11px 13px 12px;
+  }
+  .cases {
+    gap: 26px;
+  }
+  /* The card art is a short band. The drawing is laid out for a band of 136 px, its pieces a little
+     closer together than on a wide card, and scaled down as one picture to fit a band of 108 px. */
+  .case__art {
+    height: 108px;
+  }
+  .case__scene {
+    inset: 0 auto auto 0;
+    width: calc(100% / 0.794);
+    height: 136px;
+    transform: scale(0.794);
+    transform-origin: 0 0;
+  }
+  .blocks {
+    scale: 0.78;
+  }
+  .paycard {
+    scale: 0.9;
+  }
+  .atom--btn {
+    top: 20px;
+  }
+  .atom--toggle {
+    top: 23px;
+  }
+  .atom--check {
+    top: 25px;
+  }
+  .atom--slider {
+    bottom: 30px;
+  }
+  .atom--swatches {
+    bottom: 16px;
+  }
+  .case__body {
+    padding-bottom: 18px;
+  }
+  .case__tag {
+    margin-bottom: 12px;
+  }
+  .case__text {
+    margin-top: 10px;
+  }
+  .facts {
+    margin-top: 16px;
+  }
+  .facts div {
+    padding: 6px 0 5px;
+  }
+  .facts dt {
+    font-size: 2.125rem;
+  }
+  /* the short rows: the words take the full width under the shape and the title */
+  .more {
+    margin-top: 40px;
+  }
+  .more__row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 12px 2px 13px;
+  }
+  .more__shape {
+    width: 32px;
+    height: 32px;
+  }
+  .more__text {
+    grid-column: 1 / -1;
+    font-size: 1rem;
+  }
+}
+@media (min-width: 700px) and (max-width: 999.98px) {
+  .case__face {
+    flex-direction: row;
+  }
+  .case__art {
+    width: 38%;
+    height: auto;
+    border-bottom: 0;
+    border-right: var(--bw) solid var(--ink);
+  }
+  .case__tag {
+    margin-top: 22px;
+  }
+  .atom--btn {
+    top: 11%;
+    width: 60%;
+  }
+  .atom--toggle {
+    left: 8%;
+    right: auto;
+    top: 33%;
+  }
+  .atom--check {
+    left: auto;
+    right: 12%;
+    top: 33%;
+  }
+  .atom--slider {
+    bottom: auto;
+    top: 58%;
+    width: 72%;
+  }
+  .atom--swatches {
+    left: 14%;
+    right: auto;
+    bottom: 11%;
+  }
+}
+@media (min-width: 900px) {
+  .more__row {
+    grid-template-columns: 52px minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 8px 28px;
+    padding: 22px 14px;
+  }
+  .more__text {
+    grid-column: 3;
+  }
+}
+@media (min-width: 1000px) {
+  /* three to a row; two share the row between them, and a fourth joins the row where it has the room */
+  .cases {
+    grid-template-columns: repeat(auto-fit, minmax(264px, 1fr));
+  }
+  .case--1 {
+    translate: 0 14px;
+  }
+}
+
+/* -------------------------------------------------------------- 11. Experience */
+
+.head__deco--exp {
+  right: 1%;
+  bottom: calc(100% - 2px);
+  width: clamp(56px, 7vw, 100px);
+  aspect-ratio: 1;
+  fill: var(--yellow);
+  rotate: calc(var(--p, 0.5) * 180deg);
+  animation: twinkle 3.6s ease-in-out infinite alternate;
+}
+.roles {
+  border-bottom: 4px solid var(--ink);
+}
+.role {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: clamp(22px, 3vw, 40px) 0;
+  border-top: 4px solid var(--ink);
+}
+/* the current role sits on a wash of highlighter */
+.role--now {
+  margin-inline: -12px;
+  padding-inline: 12px;
+  background: color-mix(in srgb, var(--yellow) 30%, var(--paper));
+}
+.role__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+/* the year a role began, as a sticker. The dates next to it say the same in full. */
+.role__year {
+  padding: 0.12em 0.16em 0.08em;
+  background: var(--yc, var(--paper));
+  color: var(--yf, var(--ink));
+  font: 800 clamp(3rem, 5.2vw, 4.5rem) / 0.8 var(--display);
+  font-stretch: 75%;
+  border: var(--bw) solid var(--ink);
+  border-radius: 0.2em;
+  box-shadow: 5px 5px 0 var(--ink);
+  rotate: calc(var(--yr, -3deg) + (var(--p, 0.5) - 0.5) * 8deg);
+  transition: scale 0.3s var(--spring);
+}
+.role:hover .role__year {
+  scale: 1.06;
+}
+.role:nth-child(5n + 1) {
+  --yc: var(--yellow);
+  --yr: -4deg;
+}
+.role:nth-child(5n + 2) {
+  --yr: 3deg;
+}
+.role:nth-child(5n + 3) {
+  --yc: var(--mint);
+  --yr: -2deg;
+}
+.role:nth-child(5n + 4) {
+  --yc: var(--blue);
+  --yf: var(--paper);
+  --yr: 4deg;
+}
+.role:nth-child(5n) {
+  --yc: var(--coral);
+  --yr: -3deg;
+}
+.role--now {
+  --yc: var(--paper);
+}
+.role__dates {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.role__title {
+  font-size: clamp(1.75rem, 2.6vw, 2.375rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+.role__org {
+  margin-top: 10px;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+.role__link {
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.role__name {
+  text-decoration: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 4px;
+}
+.role__link:hover .role__name {
+  background: var(--yellow);
+}
+.role--now .role__link:hover .role__name {
+  background: var(--paper);
+}
+.role__link .ico {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.25em;
+  vertical-align: -0.08em;
+}
+.role__link:hover .ico {
+  translate: 2px -2px;
+}
+.role__about::before {
+  content: '·';
+  margin: 0 0.45em;
+  font-weight: 700;
+}
+.role__summary {
+  max-width: 40em;
+  margin-top: 10px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.role__wins {
+  display: grid;
+  gap: 6px;
+  max-width: 42em;
+  line-height: 1.5;
+}
+.role__wins li {
+  position: relative;
+  padding-left: 1.5em;
+  text-wrap: pretty;
+}
+.role__wins li::before {
+  content: '';
+  position: absolute;
+  left: 0.1em;
+  top: 0.42em;
+  width: 0.72em;
+  height: 0.72em;
+  background: var(--ink);
+  clip-path: var(--spark);
+}
+.stack--role {
+  margin-top: 14px;
+}
+.stack--role li {
+  background: var(--paper);
+}
+/* On a phone a stack (a role's, a work card's) is one quiet line of names, not another pile of pills:
+   five roles and three cards are a long read there already. */
+@media (max-width: 699.98px) {
+  .stack--role,
+  .case .stack {
+    display: block;
+    margin-top: 12px;
+    font-size: var(--fs-label);
+    font-weight: 600;
+    line-height: 1.55;
+  }
+  .stack--role li,
+  .case .stack li {
+    display: inline;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .stack--role li:not(:last-child)::after,
+  .case .stack li:not(:last-child)::after {
+    content: '\00a0\00b7  ';
+  }
+  .case .stack {
+    margin-top: 14px;
+    padding-top: 0;
+  }
+}
+/* Up to 760 px the year sticker stands beside the dates and the title, not above them, and the rows
+   sit closer: that gives every role a line or two back. */
+@media (max-width: 759.98px) {
+  .role {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0;
+    padding-block: 18px;
+  }
+  .role__when,
+  .role__main {
+    display: contents;
+  }
+  .role__year {
+    grid-row: 1 / span 2;
+    align-self: start;
+    margin: 2px 14px 0 0;
+    font-size: 2.75rem;
+  }
+  .role__dates {
+    grid-column: 2;
+    align-self: end;
+    margin-bottom: 5px;
+    white-space: normal;
+  }
+  .role__title {
+    grid-column: 2;
+    align-self: start;
+  }
+  .role__org,
+  .role__summary,
+  .role__detail {
+    grid-column: 1 / -1;
+  }
+  .role__summary {
+    margin-top: 8px;
+  }
+  .role__detail {
+    margin-top: 10px;
+  }
+}
+
+@media (min-width: 760px) {
+  .role {
+    grid-template-columns: clamp(170px, 19vw, 232px) minmax(0, 1fr);
+    column-gap: clamp(20px, 3vw, 44px);
+    margin-inline: 0;
+    padding-inline: clamp(12px, 1.4vw, 18px);
+  }
+  .role__when {
+    grid-row: span 2;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: start;
+    gap: 16px;
+    padding-top: 4px;
+  }
+  .role__detail {
+    grid-column: 2;
+  }
+}
+@media (min-width: 1100px) {
+  .role {
+    grid-template-columns: clamp(180px, 16vw, 232px) minmax(0, 1fr) minmax(0, 1.08fr);
+  }
+  .role__when {
+    grid-row: auto;
+  }
+  .role__detail {
+    grid-column: auto;
+    padding-top: 6px;
+  }
+}
+
+/* education and languages close the section */
+.creds {
+  display: grid;
+  gap: clamp(30px, 4.6vw, 52px) clamp(24px, 3vw, 44px);
+  margin-top: clamp(44px, 6.4vw, 84px);
+}
+.creds__group--langs {
+  --tab: var(--mint);
+  --nr: 1.5deg;
+}
+.schools,
+.langs {
+  margin-top: 20px;
+}
+.schools {
+  display: grid;
+  gap: 20px;
+}
+.school {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 16px 20px 18px;
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.school__years {
+  padding: 6px 10px 5px;
+  background: var(--sc, var(--yellow));
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+.school:nth-child(even) {
+  --sc: var(--pink);
+}
+.school__award {
+  font: 800 clamp(1.375rem, 1.9vw, 1.625rem) / 1.02 var(--display);
+  font-stretch: 75%;
+  letter-spacing: 0.015em;
+  text-wrap: balance;
+}
+.school__where {
+  display: grid;
+  gap: 4px;
+  line-height: 1.35;
+}
+.school__place {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.langs {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.langs li {
+  padding: 10px 16px 9px;
+  background: var(--paper);
+  font-weight: 600;
+  line-height: 1.25;
+  border: 2.5px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+/* phones: the schools and the languages sit closer together */
+@media (max-width: 599.98px) {
+  .creds {
+    gap: 26px;
+    margin-top: 36px;
+  }
+  .schools,
+  .langs {
+    margin-top: 16px;
+  }
+  .schools {
+    gap: 14px;
+  }
+  .school {
+    gap: 6px;
+    padding: 13px 16px 14px;
+  }
+  .langs {
+    gap: 10px;
+  }
+  .langs li {
+    padding: 8px 14px 7px;
+  }
+}
+@media (min-width: 600px) {
+  .schools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .creds {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ 12. Skills */
+
+.skills {
+  padding-top: clamp(66px, 7.6vw, 106px);
+}
+/* A heading with no intro: the title on the left and, in a box of their own on the right, two shapes.
+   The title wraps before it reaches them. */
+.head--solo {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+.head--solo .head__title {
+  min-width: 0;
+  /* room for the burst that hangs from the end of the title */
+  padding-right: 0.7em;
+}
+.head__cluster {
+  --inset: clamp(84px, 13vw, 190px);
+  --half: clamp(52px, 7vw, 108px);
+  position: relative;
+  flex: none;
+  width: calc(var(--inset) + var(--half) - 5%);
+  margin: 0 5% 0 auto;
+}
+.head__deco--skills {
+  left: 0.04em;
+  top: -0.97em;
+  width: 0.62em;
+  aspect-ratio: 1;
+  fill: var(--coral);
+  rotate: calc(var(--p, 0.5) * -260deg);
+  animation: spin 30s linear infinite reverse;
+}
+.head__deco--skills2 {
+  right: 0;
+  top: -6%;
+  width: clamp(46px, 6vw, 92px);
+  aspect-ratio: 1;
+  fill: var(--yellow);
+  animation: twinkle 3.4s ease-in-out infinite alternate;
+}
+.head__deco--skills3 {
+  left: 0;
+  top: 42%;
+  width: var(--half);
+  aspect-ratio: 2;
+  background: var(--pink);
+  border: var(--bw) solid var(--ink);
+  border-radius: 999px 999px 0 0;
+  rotate: calc(-22deg + var(--p, 0.5) * 80deg);
+}
+/* Each group is a sticker sheet: a dashed cut line with its label stuck on the corner. The first sheet
+   takes a full row; the rest share rows, three to a row on a wide screen, and stretch to fill them,
+   whatever their number. A sheet with more stickers takes more of its row. */
+.clusters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(34px, 4.2vw, 50px) clamp(20px, 2.4vw, 32px);
+  padding-top: 14px;
+}
+.cluster {
+  --pt: clamp(32px, 3.4vw, 38px);
+  position: relative;
+  flex: var(--n, 4) 1 max(280px, 26%);
+  min-width: 0;
+  padding: var(--pt) clamp(14px, 1.8vw, 24px) clamp(16px, 2vw, 24px);
+  background: rgba(255, 255, 255, 0.6);
+  border: 2.5px dashed var(--ink);
+  border-radius: 26px;
+}
+.cluster:first-child {
+  flex-basis: 100%;
+}
+/* The label straddles the top edge of its sheet: a little more than half of its first line is above
+   the edge. It is part of the flow, so a label long enough to wrap pushes the stickers down instead of
+   lying on them. (One line is 1.52 em tall: 0.836 em of it above the edge, 0.684 em below.) */
+.cluster__name,
+.way__title {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: calc(-1 * (var(--pt) + 0.836em)) 0 calc(var(--pt) - 0.684em) -3px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(8px, 0.9vw, 10px);
+}
+/* pills sit level: the colour says which sheet they belong to */
+.pills li {
+  max-width: 100%;
+  padding: clamp(7px, 0.8vw, 9px) clamp(13px, 1.3vw, 16px) clamp(6px, 0.7vw, 8px);
+  background: var(--pc, var(--paper));
+  color: var(--pf, var(--ink));
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  border: 2.5px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 3px 3px 0 var(--ps, var(--ink));
+  transition:
+    rotate 0.25s var(--spring),
+    scale 0.25s var(--spring);
+}
+.pills li:hover {
+  rotate: -3deg;
+  scale: 1.07;
+}
+.pills li:nth-child(even):hover {
+  rotate: 3deg;
+}
+.cluster__note {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.cluster--0 {
+  --pc: var(--yellow);
+}
+.cluster--1 {
+  --pc: var(--pink);
+  --nr: 1.5deg;
+}
+.cluster--2 {
+  --pc: var(--mint);
+  --nr: -1deg;
+}
+.cluster--3 {
+  --pc: var(--coral);
+  --nr: 2deg;
+}
+.cluster--4 {
+  --pc: var(--blue);
+  --pf: var(--paper);
+}
+.cluster--5 {
+  --pc: var(--ink);
+  --pf: var(--yellow);
+  --ps: var(--yellow);
+  --tab: var(--pink);
+  --nr: 1.5deg;
+}
+.cluster--6 {
+  --pc: var(--paper);
+  --tab: var(--mint);
+  --nr: -1.5deg;
+}
+/* phones: smaller stickers on closer sheets, so seven sheets stay a short read */
+@media (max-width: 699.98px) {
+  .clusters {
+    gap: 28px;
+  }
+  .cluster {
+    --pt: 26px;
+    padding: var(--pt) 12px 12px;
+  }
+  .pills {
+    gap: 6px;
+  }
+  .pills li {
+    padding: 4px 11px 3px;
+    font-size: 0.875rem;
+  }
+  .cluster__note {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+}
+/* where sheets share a row, each is as tall as its own stickers: no sheet is stretched to an empty one */
+@media (min-width: 644px) {
+  .clusters {
+    align-items: flex-start;
+  }
+}
+
+/* ------------------------------------------------------------ 13. Work with me */
+
+/* For a client deciding whether to get in touch. Each offer is a ticket: what is on offer and, on the
+   stub under the tear line, the work that proves it. */
+.hl--me {
+  --hl-r: 3deg;
+}
+.head__deco--svc {
+  right: 1%;
+  bottom: calc(100% - 4px);
+  width: clamp(64px, 8vw, 116px);
+  aspect-ratio: 1;
+  fill: var(--coral);
+  rotate: calc(var(--p, 0.5) * -220deg);
+  animation: spin 40s linear infinite reverse;
+}
+.offers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  padding-right: 6px;
+}
+.offer {
+  --pad: 18px;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden;
+}
+.offer__title {
+  padding: 13px var(--pad) 0;
+  font-size: clamp(1.5rem, 2vw, 1.75rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+.offer__text {
+  flex: 1;
+  padding: 7px var(--pad) 11px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.offer__proof {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px var(--pad) 9px calc(var(--pad) - 5px);
+  background: var(--yellow);
+  border-top: 2.5px dashed var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.offer__proof .tick {
+  --tc: var(--ink);
+  width: 26px;
+  height: 26px;
+  color: var(--yellow);
+}
+.offer:nth-child(even) .tick {
+  --tr: 6deg;
+}
+.offer:hover .tick {
+  rotate: 14deg;
+  scale: 1.18;
+}
+
+/* under the offers: the independent projects, then how the work goes and the way to start it */
+.svc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 48px) clamp(24px, 3.4vw, 48px);
+  margin-top: clamp(28px, 5vw, 64px);
+}
+/* the projects are a short stack of labels: each is as tall as its own words */
+.svc__projects {
+  --tab: var(--pink);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.projects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+}
+.project {
+  padding: 10px 15px 11px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 2.5px dashed var(--ink);
+  border-radius: 20px;
+}
+.project__title {
+  font: 800 clamp(1.3125rem, 1.7vw, 1.5rem) / 1.05 var(--display);
+  font-stretch: 75%;
+  letter-spacing: 0.015em;
+}
+.project__text {
+  margin-top: 5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+/* the same ink card as the key strengths, with the way to start a project at its foot */
+.svc__working {
+  --focus: var(--yellow);
+  --slab: var(--coral);
+  align-self: start;
+  margin-right: 10px;
+  padding-bottom: clamp(20px, 2.6vw, 32px);
+  box-shadow: 10px 10px 0 var(--paper);
+}
+.svc__working .todo__list {
+  display: block;
+}
+.svc__working .todo__list li {
+  align-items: start;
+  padding: 9px 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.42;
+}
+.svc__action {
+  margin-top: clamp(6px, 1.2vw, 14px);
+  padding-right: 8px;
+}
+.svc__action .btn {
+  display: block;
+}
+/* the same way to start, offered under the intro on a phone, where the card is four screens away */
+.svc__jump {
+  display: none;
+}
+@media (max-width: 699.98px) {
+  .svc__jump {
+    display: block;
+    padding-right: 6px;
+  }
+}
+/* inside a phone-wide card the button asks for less padding, and on the narrowest phones for a smaller
+   label, so the words have room to spare and keep clear of the border */
+@media (max-width: 639.98px) {
+  .svc__action .btn__face {
+    padding-inline: 0.9em;
+  }
+}
+@media (max-width: 359.98px) {
+  .svc__action .btn__face {
+    padding-inline: 0.6em;
+    font-size: 1rem;
+  }
+}
+@media (min-width: 640px) {
+  .offers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 24px;
+  }
+  .offer {
+    --pad: 20px;
+  }
+  .offer__title {
+    padding-top: 17px;
+  }
+  .offer__text {
+    padding-block: 9px 15px;
+  }
+  .offer__proof {
+    padding-block: 11px 12px;
+  }
+  .projects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .project {
+    padding: 13px 18px 15px;
+  }
+  .svc__working .todo__list li {
+    padding: 13px 0;
+    font-size: 1.0625rem;
+  }
+}
+@media (min-width: 1000px) {
+  .offers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .svc {
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
+  }
+  /* beside the card: one column of labels, each still as tall as its own words, level with the card's
+     middle when the card is the taller of the two */
+  .svc__projects {
+    align-self: center;
+  }
+  .projects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .svc--solo {
+    grid-template-columns: minmax(0, 44rem);
+    justify-content: center;
+  }
+}
+
+/* ------------------------------------------------------------------ 14. Contact */
+
+/* the bottom of whichever block comes before this one makes room for its slanted edge */
+.block:has(+ .contact) {
+  padding-bottom: calc(clamp(36px, 6.5vw, 100px) + clamp(56px, 6.4vw, 96px));
+}
+.contact {
+  --slant: clamp(36px, 6.5vw, 100px);
+  --pad: clamp(56px, 6.6vw, 96px);
+  /* The screen height that shows everything from the portrait down to the Email button, when the
+     portrait stands above the title. On a shorter screen the portrait moves beside the title (see
+     .contact__lead). A phone held upright is never that tall. */
+  --need: 9999px;
+  margin-top: calc(var(--slant) * -1);
+  padding: calc(var(--slant) + var(--pad)) 0 clamp(150px, 14.5vw, 214px);
+  text-align: center;
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+  /* a jump here (the navigation, "get in touch", the button in the client section) lands below the
+     slanted edge, on the portrait and the title, not on the seam above them */
+  scroll-margin-top: calc(-1 * (var(--slant) + var(--pad) + 4px));
+}
+@media (min-width: 700px) {
+  .contact {
+    --need: 720px;
+    scroll-margin-top: calc(-1 * (var(--slant) + var(--pad) - 6px));
+  }
+}
+@media (min-width: 900px) {
+  .contact {
+    --need: min(360px + 37vw, 900px);
+  }
+}
+.contact--quiet {
+  padding-bottom: clamp(96px, 10vw, 150px);
+}
+.contact::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(var(--slant) + 8px);
+  background: var(--ink);
+  clip-path: polygon(0 var(--slant), 100% 0, 100% 7px, 0 calc(var(--slant) + 7px));
+}
+/* rays painted once behind the section: nothing here moves, so nothing is repainted */
+.contact__rays {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 46%,
+    rgba(17, 17, 17, 0.075) 0 7.5deg,
+    transparent 7.5deg 15deg
+  );
+}
+.contact__inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.tape--status {
+  --star: var(--coral);
+  top: auto;
+  bottom: clamp(34px, 4.4vw, 64px);
+  z-index: 1;
+  background: var(--ink);
+  color: var(--yellow);
+  rotate: -1.6deg;
+}
+.tape--status .tape__track {
+  translate: calc(var(--p, 0.5) * -300px) 0;
+  animation-duration: 40s;
+}
+.tape--status li {
+  --star: var(--paper);
+}
+/* The portrait and the title. On a tall screen the portrait stands above the title. On a short one it
+   is a small sticker beside the title, so that a jump to this section shows the title, both ways in and
+   the Email button, not a screen of decoration. `--tall` is far above zero on a tall screen and far
+   below it on a short one: clamped, it picks the portrait's size and gives the portrait a row of its
+   own. If the two do not fit side by side, the title simply wraps under the portrait. */
+.contact__lead {
+  --face: clamp(140px, 16vw, 220px);
+  --tall: calc((100svh - var(--need)) * 999);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 2.6vw, 34px) 0.24em;
+  width: 100%;
+  /* the title's size (the portrait beside it is measured in it): a short title fills the row, a long
+     one wraps at the size a phone can hold */
+  font-size: min(
+    clamp(3rem, 19vw, 6.5rem),
+    calc((100vw - 2 * var(--gutter)) / (var(--chars, 12) * 0.42 + 1.4))
+  );
+}
+/* the portrait again, as a sticker in a disc */
+.contact__face {
+  --sh: clamp(4px, var(--tall), 6px);
+  position: relative;
+  flex: none;
+  width: clamp(1.1em, var(--tall), var(--face));
+  aspect-ratio: 1;
+  margin-inline: clamp(0px, var(--tall), (100% - var(--face)) / 2);
+  background: var(--yellow);
+  border: var(--bw) solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--sh) var(--sh) 0 var(--ink);
+  overflow: hidden;
+  rotate: calc(-2deg + (var(--p, 0.5) - 0.5) * 8deg);
+}
+.contact__plate,
+.contact__photo {
+  position: absolute;
+  inset: 9% -6% auto;
+  width: 112%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.contact__photo img {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: contain;
+}
+.contact__title {
+  max-width: 8.4em;
+  font-size: 1em;
+  line-height: 0.92;
+  text-wrap: balance;
+  scale: calc(0.86 + min(var(--p, 0.5), 0.4) * 0.35);
+}
+.hl--talk {
+  --hl-bg: var(--paper);
+  --hl-r: -3deg;
+  margin-top: 0.08em;
+}
+/* Two ways in, side by side: one for an employer, one for a client. Either can be switched off. */
+.ways {
+  display: grid;
+  gap: 32px 24px;
+  width: min(100%, 58rem);
+  margin-top: clamp(40px, 4.6vw, 60px);
+  padding-right: 6px;
+  text-align: left;
+}
+.way {
+  --pt: clamp(30px, 3vw, 38px);
+  position: relative;
+  padding: var(--pt) clamp(18px, 2.2vw, 28px) clamp(18px, 2vw, 24px);
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.way:only-child {
+  justify-self: center;
+  max-width: 34rem;
+}
+.way--1 {
+  --tab: var(--mint);
+  --nr: 1.5deg;
+}
+.way__text {
+  font-size: clamp(1.0625rem, 1.35vw, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+@media (min-width: 700px) {
+  .ways {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+.contact__where {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 18px;
+  padding: 9px 16px 8px 13px;
+  background: var(--mint);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  border: var(--bw) solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink);
+  rotate: -1.5deg;
+}
+/* with no way in between them, the place keeps clear of the title's sticker and its shadow */
+.contact__lead + .contact__where {
+  margin-top: clamp(28px, 3vw, 40px);
+}
+.contact__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  width: 100%;
+  margin-top: clamp(28px, 4vw, 44px);
+  padding-right: 8px;
+}
+.contact__actions .btn {
+  display: block;
+}
+.contact__main {
+  grid-column: 1 / -1;
+}
+.contact__shape {
+  position: absolute;
+  overflow: visible;
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.contact__shape--a {
+  left: 0;
+  top: 2%;
+  width: clamp(44px, 7vw, 104px);
+  aspect-ratio: 1;
+  fill: var(--paper);
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+.contact__shape--b {
+  right: 0;
+  top: 6%;
+  width: clamp(64px, 11vw, 168px);
+  aspect-ratio: 1;
+  fill: var(--blue);
+  rotate: calc(var(--p, 0.5) * 320deg);
+  animation: spin 40s linear infinite;
+}
+.contact__shape--c {
+  display: none;
+  left: 2%;
+  bottom: 14%;
+  width: clamp(90px, 12vw, 170px);
+  aspect-ratio: 5;
+  fill: none;
+  stroke-width: 5px;
+  rotate: -12deg;
+  animation: wiggle 1.6s ease-in-out infinite alternate;
+}
+/* Up to 700 px the portrait and the title take the whole row, so the two corner shapes, a size smaller,
+   move up into the band between the slanted edge and that row. */
+@media (max-width: 699.98px) {
+  .contact__shape--a {
+    top: -50px;
+    width: 36px;
+  }
+  .contact__shape--b {
+    top: -68px;
+    width: 56px;
+  }
+}
+/* Phones: the rows sit a little closer, with less empty colour above the closing tape. The buttons are
+   two to a row: less padding, and on the narrowest phones a smaller label, so each label has room to
+   spare. */
+@media (max-width: 639.98px) {
+  .contact:not(.contact--quiet) {
+    padding-bottom: 126px;
+  }
+  .ways {
+    gap: 30px 24px;
+    margin-top: 34px;
+  }
+  .contact__actions {
+    gap: 16px;
+    margin-top: 24px;
+  }
+  .contact__actions .btn__face {
+    min-height: 62px;
+    padding-inline: 0.7em;
+  }
+}
+@media (max-width: 359.98px) {
+  .contact__actions .btn__face {
+    gap: 0.45em;
+    padding-inline: 0.6em;
+    font-size: 1rem;
+  }
+}
+/* tablets: the four actions as two rows of two; wider screens: one row */
+@media (min-width: 640px) {
+  .contact__actions {
+    gap: 20px 24px;
+    width: min(100%, 35rem);
+    padding-right: 0;
+  }
+  .contact__main {
+    grid-column: auto;
+  }
+}
+@media (min-width: 700px) {
+  .contact__lead {
+    font-size: clamp(5.5rem, 10vw, 9.25rem);
+  }
+}
+@media (min-width: 900px) {
+  .contact__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+  }
+}
+@media (min-width: 1000px) {
+  .contact__shape--c {
+    display: block;
+  }
+}
+
+/* ------------------------------------------------------------------ 15. Footer */
+
+.site-footer {
+  --bg: var(--ink);
+  --focus: var(--yellow);
+  --hl: var(--blue);
+  position: relative;
+  padding: clamp(56px, 8vw, 104px) 0 26px;
+  background: var(--ink);
+  color: var(--paper);
+  overflow-x: clip;
+}
+.site-footer .wrap {
+  container-type: inline-size;
+}
+/* the name, sized by its length so it always fills the row */
+.footer__mark {
+  color: var(--yellow);
+  font: 800 calc(268cqw / var(--chars, 21)) / 0.86 var(--display);
+  font-stretch: 75%;
+  letter-spacing: 0.006em;
+  white-space: nowrap;
+}
+.footer__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 32px;
+  margin-top: clamp(18px, 2.6vw, 34px);
+  padding-top: 12px;
+  border-top: var(--bw) solid var(--paper);
+}
+.footer__copy {
+  font-weight: 500;
+}
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 28px;
+}
+
+/* --------------------------------------------------------------- 16. Keyframes */
+
+@keyframes progress {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* The entrances of the first screen (the bar, the name, the headline, the buttons, the stickers) start
+   from a visible state: a little smaller, lower or turned, never transparent and never off the screen.
+   So the first painted frame already shows everything, with or without JavaScript, and reads as the
+   finished layout a moment before it settles; the spring in the easing does the rest. */
+@keyframes drop {
+  from {
+    transform: translateY(-30%);
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.94) rotate(-2deg);
+  }
+}
+@keyframes tag-in {
+  from {
+    transform: translateX(-14px) rotate(-7deg);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateY(12px);
+  }
+}
+@keyframes line-in {
+  from {
+    transform: translateY(0.14em) rotate(1.8deg);
+  }
+}
+@keyframes hl-in {
+  from {
+    scale: 0.8;
+    rotate: -12deg;
+  }
+}
+@keyframes pop-in {
+  from {
+    scale: 0.82;
+  }
+}
+@keyframes sticker-in {
+  from {
+    scale: 0.78;
+    rotate: calc(var(--r, 0deg) - 16deg);
+  }
+}
+@keyframes burst-in {
+  from {
+    scale: 0.8;
+  }
+}
+@keyframes disc-in {
+  from {
+    transform: scale(0.8) rotate(-50deg);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(22%);
+  }
+}
+@keyframes squash {
+  from {
+    scale: 1 0.86;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sway {
+  from {
+    transform: perspective(1100px) rotateY(-5deg) rotateX(2.5deg);
+  }
+  to {
+    transform: perspective(1100px) rotateY(5deg) rotateX(-2.5deg);
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(-9px) rotate(1.6deg);
+  }
+}
+@keyframes twinkle {
+  from {
+    transform: scale(0.78) rotate(-12deg);
+  }
+  to {
+    transform: scale(1.12) rotate(14deg);
+  }
+}
+@keyframes breathe {
+  from {
+    transform: scale(0.95) rotate(-5deg);
+  }
+  to {
+    transform: scale(1.04) rotate(6deg);
+  }
+}
+@keyframes wiggle {
+  from {
+    transform: translateX(-5px) skewX(-8deg);
+  }
+  to {
+    transform: translateX(5px) skewX(8deg);
+  }
+}
+@keyframes ping {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+@keyframes blip {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+  84% {
+    transform: scale(0.78) rotate(-8deg);
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-33.3333%);
+  }
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: rotate(-9deg) scale(1.06);
+  }
+  60% {
+    transform: rotate(7deg) scale(1.06);
+  }
+}
+@keyframes reveal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(46px) scale(0.84) rotate(var(--rr, -5deg));
+  }
+}
+@keyframes reveal-title {
+  from {
+    transform: translateY(0.36em) rotate(-3deg);
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    rotate: calc(var(--hl-r, 0deg) + 12deg);
+  }
+}
+@keyframes tick {
+  from {
+    opacity: 0;
+    scale: 2;
+    rotate: -50deg;
+  }
+}
+@keyframes reveal-row {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+@keyframes reveal-year {
+  from {
+    scale: 0.2;
+    rotate: -40deg;
+  }
+}
+@keyframes scatter {
+  from {
+    opacity: 0;
+    transform: translate(var(--sx, 0), var(--sy, 40px)) rotate(var(--sr, 12deg)) scale(0.5);
+  }
+}
+
+/* ------------------------------------- 17. Reveals, rest, replay, reduced motion */
+
+/* Below the first screen, things are only ever hidden while the kit is running and the page has been
+   scrolled. Titles are never hidden: they hop into place instead. No reveal carries anything past the
+   edge of the screen: things grow from small, and move sideways by less than a phone's gutter. */
+html.kit-on.is-scrolled [data-reveal]:not(.is-in) {
+  opacity: 0;
+}
+html.kit-on [data-reveal].is-in:not(.is-seen) {
+  animation: reveal-pop 0.5s var(--spring) calc(var(--i, 0) * 50ms) backwards;
+}
+html.kit-on.is-scrolled [data-reveal='title']:not(.is-in) {
+  opacity: 1;
+}
+html.kit-on [data-reveal='title'].is-in:not(.is-seen) {
+  transform-origin: 0 100%;
+  animation: reveal-title 0.55s var(--spring) backwards;
+}
+html.kit-on [data-reveal='fade'].is-in:not(.is-seen) {
+  animation: rise-in 0.5s var(--out) 0.12s backwards;
+}
+html.kit-on [data-reveal='stamp'].is-in:not(.is-seen) {
+  animation: stamp 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.16s backwards;
+}
+html.kit-on .tile:nth-child(even) {
+  --rr: 5deg;
+}
+html.kit-on .tile.is-in:not(.is-seen) .art--dots i,
+html.kit-on .tile.is-in:not(.is-seen) .art--six i {
+  animation: pop-in 0.35s var(--spring) 0.22s backwards;
+}
+html.kit-on .tile.is-in:not(.is-seen) .art--apps i {
+  animation:
+    pop-in 0.35s var(--spring) 0.22s backwards,
+    blip 3.6s ease-in-out 1.2s infinite;
+}
+html.kit-on .tile.is-in:not(.is-seen) .art--dots i:nth-child(3n + 2),
+html.kit-on .tile.is-in:not(.is-seen) .art--six i:nth-child(3n + 2) {
+  animation-delay: 0.27s;
+}
+html.kit-on .tile.is-in:not(.is-seen) .art--dots i:nth-child(3n),
+html.kit-on .tile.is-in:not(.is-seen) .art--six i:nth-child(3n) {
+  animation-delay: 0.32s;
+}
+html.kit-on .tile.is-in:not(.is-seen) .art--apps i:nth-child(4n + 2) {
+  animation-delay: 0.26s, 1.34s;
+}
+html.kit-on .tile.is-in:not(.is-seen) .art--apps i:nth-child(4n + 3) {
+  animation-delay: 0.3s, 1.48s;
+}
+html.kit-on .tile.is-in:not(.is-seen) .art--apps i:nth-child(4n) {
+  animation-delay: 0.34s, 1.62s;
+}
+/* the checklist is ticked off, one line after another, as the card lands */
+html.kit-on .todo.is-in:not(.is-seen) .tick {
+  animation: tick 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.14s + var(--i, 0) * 42ms) backwards;
+}
+/* the rules are dealt in a row at a time, and each number is stamped on as its card lands */
+html.kit-on .rule:nth-child(even) {
+  --rr: 4deg;
+}
+html.kit-on .rule.is-in:not(.is-seen) .rule__no {
+  animation: stamp 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.22s + var(--i, 0) * 50ms) backwards;
+}
+/* the count stickers pop on, then go on bobbing */
+@media (min-width: 700px) {
+  html.kit-on .fact.is-in:not(.is-seen) {
+    animation:
+      reveal-pop 0.5s var(--spring) calc(var(--i, 0) * 80ms) backwards,
+      bob var(--bob, 5s) ease-in-out 0.7s infinite alternate;
+  }
+}
+/* each offer's proof is ticked as its ticket lands */
+html.kit-on .offer.is-in:not(.is-seen) .tick {
+  animation: tick 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.3s + var(--i, 0) * 50ms) backwards;
+}
+html.kit-on .way:nth-child(even) {
+  --rr: 4deg;
+}
+html.kit-on .case:nth-child(2) {
+  --rr: 4deg;
+}
+html.kit-on .more__row.is-in:not(.is-seen),
+html.kit-on .role.is-in:not(.is-seen) {
+  animation: reveal-row 0.5s var(--out) calc(var(--i, 0) * 60ms) backwards;
+}
+html.kit-on .role.is-in:not(.is-seen) .role__year {
+  animation: reveal-year 0.5s var(--spring) 0.1s backwards;
+}
+html.kit-on .cluster.is-in:not(.is-seen) {
+  animation: rise-in 0.4s var(--out) backwards;
+}
+html.kit-on .cluster.is-in:not(.is-seen) .cluster__name {
+  --r: var(--nr, -2deg);
+  animation: sticker-in 0.4s var(--spring) backwards;
+}
+html.kit-on .cluster.is-in:not(.is-seen) .pills li {
+  animation: scatter 0.44s var(--spring) calc(var(--j, 0) * 16ms) backwards;
+}
+.pills li:nth-child(3n + 1) {
+  --sx: -12px;
+  --sy: 40px;
+  --sr: -18deg;
+}
+.pills li:nth-child(3n + 2) {
+  --sx: 10px;
+  --sy: -30px;
+  --sr: 14deg;
+}
+.pills li:nth-child(3n) {
+  --sx: 6px;
+  --sy: 54px;
+  --sr: 22deg;
+}
+@media (min-width: 720px) {
+  .pills li:nth-child(3n + 1) {
+    --sx: -64px;
+  }
+  .pills li:nth-child(3n + 2) {
+    --sx: 52px;
+  }
+  .pills li:nth-child(3n) {
+    --sx: 28px;
+  }
+}
+
+/* looping animations rest while their section is off screen */
+html.kit-on .is-away,
+html.kit-on .is-away *,
+html.kit-on .is-away *::before,
+html.kit-on .is-away *::after {
+  animation-play-state: paused !important;
+}
+
+/* clicking the portrait plays the pop again */
+.stage.is-replay *,
+.stage.is-replay *::after {
+  animation: none !important;
+}
+html.kit-on .pop {
+  cursor: pointer;
+}
+
+/* stickers can be picked up with a mouse; one of them gives a nudge to say so */
+@media (hover: hover) and (pointer: fine) {
+  html.kit-on .sticker {
+    cursor: grab;
+  }
+  html.kit-on .sticker.is-held {
+    cursor: grabbing;
+  }
+  html.kit-on .sticker--alt b:last-child {
+    animation: nudge 0.7s ease-in-out 2.4s 1;
+  }
+}
+
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+  }
+  .progress,
+  .site-header {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .progress {
+    display: none;
+  }
+  /* The technologies are already a still band here (see 6. Tapes). It lies level, and the decorative
+     tape behind it, which would only stand there, is left out. */
+  .tapes {
+    margin: -72px 0 0;
+    padding: 0;
+  }
+  .tape--b {
+    display: none;
+  }
+  .tape--a {
+    rotate: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,68 @@
+---
+/**
+ * The design's own drawings, defined once and placed with <use href="#…">:
+ * four line icons, seven flat shapes, the forty-point starburst behind the portrait, and the die-cut
+ * outline that makes the portrait a sticker.
+ *
+ * The outline (#s-cut) is traced from the portrait by tools/trace-portrait.mjs and kept in
+ * portrait-plate.json. It is specific to the picture: run the tool again when the portrait changes.
+ */
+import plate from './portrait-plate.json';
+---
+
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-down" viewBox="0 0 24 24">
+    <path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"></path>
+  </symbol>
+  <symbol id="i-right" viewBox="0 0 24 24">
+    <path d="M4 12h15m0 0-6-6m6 6-6 6"></path>
+  </symbol>
+  <symbol id="i-out" viewBox="0 0 24 24">
+    <path d="M7 17 17 7M9 7h8v8"></path>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="m5 12.5 4.5 4.5L19 7.5"></path>
+  </symbol>
+  <symbol id="s-spark" viewBox="0 0 100 100">
+    <path
+      vector-effect="non-scaling-stroke"
+      d="M50 3C53 34 66 47 97 50 66 53 53 66 50 97 47 66 34 53 3 50 34 47 47 34 50 3Z"
+    ></path>
+  </symbol>
+  {/* the same four-point star, cut fat: the big one behind the numbers in "How I work with AI" */}
+  <symbol id="s-star" viewBox="0 0 100 100">
+    <path
+      vector-effect="non-scaling-stroke"
+      d="M50 2C56 31 69 44 98 50 69 56 56 69 50 98 44 69 31 56 2 50 31 44 44 31 50 2Z"
+    ></path>
+  </symbol>
+  <symbol id="s-burst" viewBox="-106 -106 212 212">
+    <polygon
+      vector-effect="non-scaling-stroke"
+      points="0,-100 20.2,-75.3 50,-86.6 55.2,-55.2 86.6,-50 75.3,-20.2 100,0 75.3,20.2 86.6,50 55.2,55.2 50,86.6 20.2,75.3 0,100 -20.2,75.3 -50,86.6 -55.2,55.2 -86.6,50 -75.3,20.2 -100,0 -75.3,-20.2 -86.6,-50 -55.2,-55.2 -50,-86.6 -20.2,-75.3"
+    ></polygon>
+  </symbol>
+  <symbol id="s-squig" viewBox="0 0 120 24">
+    <path
+      vector-effect="non-scaling-stroke"
+      d="M4 12c9.3-13 18.7-13 28 0s18.7 13 28 0 18.7-13 28 0 18.7 13 28 0"
+    ></path>
+  </symbol>
+  <symbol id="s-tri" viewBox="0 0 100 100">
+    <path vector-effect="non-scaling-stroke" d="M50 10 92 86H8Z"></path>
+  </symbol>
+  <symbol id="s-dot" viewBox="0 0 100 100">
+    <circle vector-effect="non-scaling-stroke" cx="50" cy="50" r="42"></circle>
+  </symbol>
+  <symbol id="s-half" viewBox="0 0 100 100">
+    <path vector-effect="non-scaling-stroke" d="M8 74a42 42 0 0 1 84 0Z"></path>
+  </symbol>
+  <defs>
+    <path id="s-cut" vector-effect="non-scaling-stroke" d={plate.d}></path>
+    <polygon
+      id="s-rays"
+      vector-effect="non-scaling-stroke"
+      points="0,-100 13.3,-84 30.9,-95.1 38.6,-75.7 58.8,-80.9 60.1,-60.1 80.9,-58.8 75.7,-38.6 95.1,-30.9 84,-13.3 100,0 84,13.3 95.1,30.9 75.7,38.6 80.9,58.8 60.1,60.1 58.8,80.9 38.6,75.7 30.9,95.1 13.3,84 0,100 -13.3,84 -30.9,95.1 -38.6,75.7 -58.8,80.9 -60.1,60.1 -80.9,58.8 -75.7,38.6 -95.1,30.9 -84,13.3 -100,0 -84,-13.3 -95.1,-30.9 -75.7,-38.6 -80.9,-58.8 -60.1,-60.1 -58.8,-80.9 -38.6,-75.7 -30.9,-95.1 -13.3,-84"
+    ></polygon>
+  </defs>
+</svg>

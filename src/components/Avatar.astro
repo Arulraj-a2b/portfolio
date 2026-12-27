@@ -1,0 +1,67 @@
+---
+/**
+ * The portrait, cut out, with pointer-driven depth (src/scripts/kit.ts redraws it on a canvas once the
+ * page has painted; until then, and without JavaScript, the plain image shows).
+ *
+ * The wrapper is yours to size and decorate: pass `class`. Put shadows, masks and filters on the wrapper,
+ * never on the <img>, because the canvas replaces the image visually. The shirt runs off the bottom edge
+ * of the picture, so the bottom is a straight cut: clip or fade it in the wrapper.
+ */
+import { getImage } from 'astro:assets';
+import cutout from '@/assets/avatar-cut.png';
+import depthMap from '@/assets/avatar-depth.webp';
+import { profile } from '@/data/profile';
+
+interface Props {
+  class?: string;
+  /** Pixel width of the image file. 640 suits a portrait drawn up to about 420 CSS px wide. */
+  size?: number;
+  /**
+   * Extra widths to offer larger screens, for example [640, 960]. With more than one width the
+   * browser picks by `sizes`, so pass that too. The weight check counts the largest file.
+   */
+  widths?: number[];
+  /** The `sizes` attribute, needed with `widths`. For example "(min-width: 1440px) 600px, 60vw". */
+  sizes?: string;
+  /** How far the face shifts. The kit's default is 0.035. */
+  strength?: number;
+  /** The first portrait on the page is the priority image. A repeat lower down is not: pass false. */
+  priority?: boolean;
+  /** A second copy of the same portrait is decoration: pass "" so it is not announced twice. */
+  alt?: string;
+}
+
+const {
+  class: className,
+  size = 640,
+  widths,
+  sizes,
+  strength,
+  priority = true,
+  alt = profile.name,
+} = Astro.props;
+const all = [...new Set([size, ...(widths ?? [])])].sort((a, b) => a - b);
+const images = await Promise.all(
+  all.map((width) => getImage({ src: cutout, width, height: width, format: 'webp', quality: 82 })),
+);
+const base = images[all.indexOf(size)]!;
+const srcset = all.length > 1 ? images.map((image, i) => `${image.src} ${all[i]}w`).join(', ') : undefined;
+---
+
+<div
+  class:list={['avatar', className]}
+  data-depth={depthMap.src}
+  data-depth-strength={strength === undefined ? undefined : String(strength)}
+>
+  <img
+    src={base.src}
+    srcset={srcset}
+    sizes={srcset ? sizes : undefined}
+    alt={alt}
+    width={size}
+    height={size}
+    decoding="async"
+    fetchpriority={priority ? 'high' : undefined}
+    loading={priority ? undefined : 'lazy'}
+  />
+</div>

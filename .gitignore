@@ -1,10 +1,18 @@
 node_modules
-.next
-out
-*.tsbuildinfo
-next-env.d.ts
+dist
+.astro
+.netlify
 .env*.local
 .DS_Store
 npm-debug.log*
 yarn-error.log*
-public/photo.jpg
+test-results
+playwright-report
+# The original photo the avatar is cut from. Personal file, never committed or deployed.
+design-src/photo.jpg
+# Private working files: never committed.
+src/data/checks/public-safe.private.json
+CLAUDE.local.md
+
+dist-designs/
+.shots/

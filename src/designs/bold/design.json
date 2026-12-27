@@ -1,0 +1,14 @@
+{
+  "id": "bold",
+  "name": "Bold and colourful",
+  "colorScheme": "light",
+  "themeColor": "#fff8ee",
+  "backgroundColor": "#fff8ee",
+  "og": {
+    "background": "#fff8ee",
+    "text": "#111111",
+    "muted": "#4a4540",
+    "accent": "#ff5b2e",
+    "accent2": "#ffd23f"
+  }
+}

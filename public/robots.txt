@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://arulraj1997.netlify.app/sitemap-index.xml

@@ -1,0 +1,38 @@
+---
+/**
+ * The title of a reading scene ("How I work with AI", "Work with me"): two lines on tall screens, one
+ * on wide ones, sized from its own width in the display face so it fills the measure whatever it says
+ * (--m is the wider of the two lines and --n the whole title on one line, both in em). When the title
+ * has more than one word, the last word takes the accent colour (by position, not by what it says).
+ */
+import { measure, splitLines } from './lines';
+
+interface Props {
+  text: string;
+  id: string;
+  class?: string;
+}
+const { text, id, class: className } = Astro.props;
+const lines = splitLines(text, 2);
+const widest = Math.max(...lines.map((line) => measure(line).wide));
+const several = text.trim().split(/\s+/).length > 1;
+const parts = lines.map((line, i) => {
+  const match = several && i === lines.length - 1 ? /^(.*\s)?(\S+)$/.exec(line) : null;
+  return match ? { lead: match[1] ?? '', hot: match[2] ?? '' } : { lead: line, hot: '' };
+});
+---
+
+<h2
+  class:list={['big', className]}
+  id={id}
+  style={`--n:${measure(text).wide.toFixed(3)};--m:${widest.toFixed(3)}`}
+>
+  {parts.map((part) => (
+    <Fragment>
+      <span class="big__line">
+        <span set:text={part.lead} />
+        {part.hot && <span class="big__hot" set:text={part.hot} />}
+      </span>{' '}
+    </Fragment>
+  ))}
+</h2>

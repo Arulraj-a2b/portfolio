@@ -1,9 +1,11 @@
 [build]
   command = "yarn build"
-  publish = "out"
+  publish = "dist"
 
 [build.environment]
+  # Astro 7 needs Node 22.23.4 or newer.
   NODE_VERSION = "22"
+  ASTRO_TELEMETRY_DISABLED = "1"
 
 [[headers]]
   for = "/*"
@@ -11,25 +13,28 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    # The page uses none of these browser features, so nothing on it may ask for them.
+    Permissions-Policy = "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()"
 
+# Fingerprinted build output never changes under the same name.
 [[headers]]
-  for = "/opengraph-image"
+  for = "/_astro/*"
   [headers.values]
-    Content-Type = "image/png"
-    Cache-Control = "public, max-age=86400"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/manifest.webmanifest"
   [headers.values]
     Content-Type = "application/manifest+json"
 
+# The plain-text summary for AI assistants repeats the page, so it stays out of search results.
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
 [[redirects]]
   from = "/index.html"
   to = "/"
   status = 301
   force = true
-
-[[headers]]
-  for = "/_next/static/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"

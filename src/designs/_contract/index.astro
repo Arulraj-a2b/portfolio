@@ -1,0 +1,11 @@
+---
+/**
+ * Internal, never deployed: the unstyled content contract as a page.
+ * `yarn check:content` builds it and checks that each design shows everything on it.
+ */
+import Structure from '@/components/Structure.astro';
+import type { DesignMeta } from '@/designs/types';
+import meta from '../dark-3d/design.json';
+---
+
+<Structure design={meta as DesignMeta} />

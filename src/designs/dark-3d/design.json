@@ -1,0 +1,14 @@
+{
+  "id": "dark-3d",
+  "name": "Dark, glow and 3D",
+  "colorScheme": "dark",
+  "themeColor": "#05060c",
+  "backgroundColor": "#05060c",
+  "og": {
+    "background": "#05060c",
+    "text": "#f3f4ff",
+    "muted": "#9aa3c7",
+    "accent": "#8b7bff",
+    "accent2": "#3fe0c5"
+  }
+}

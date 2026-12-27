@@ -1,0 +1,4427 @@
+/* ==========================================================================
+   Cinematic scroll: a film title sequence, one scene for each section
+   Display: League Gothic (variable width)   Text: Inter
+
+   The base CSS is a complete, static page: it is what shows without JavaScript
+   and under reduced motion. Everything pinned or scroll-driven lives under
+   html.kit-on, which the motion kit sets when it runs.
+
+   Layouts:
+     tall     phones and upright tablets (the default)
+     wide     900px and up, at least as wide as it is tall
+     short    under 560px of height and at least 560px wide (phones on their side)
+   Pinned scenes need room: 560px of height on tall screens, 640px on wide ones.
+   Only the title card and Selected work pin. Every other scene is read at the
+   reader's own pace: what moves in them follows the scroll without holding it.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'League Gothic';
+  src: url('./fonts/league-gothic.woff2') format('woff2');
+  font-weight: 400;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/inter.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched local fallbacks, so the swap to the web fonts barely moves anything */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LG Fallback A';
+  src: local('DIN Condensed Bold'), local('DINCondensed-Bold');
+  size-adjust: 88%;
+  ascent-override: 110%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LG Fallback A2';
+  src: local('DIN Condensed Bold'), local('DINCondensed-Bold');
+  size-adjust: 78%;
+  ascent-override: 124%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LG Fallback A3';
+  src: local('DIN Condensed Bold'), local('DINCondensed-Bold');
+  size-adjust: 66%;
+  ascent-override: 147%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LG Fallback B';
+  src: local('Impact');
+  size-adjust: 71.5%;
+  ascent-override: 136%;
+  descent-override: 32%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LG Fallback B2';
+  src: local('Impact');
+  size-adjust: 63%;
+  ascent-override: 154%;
+  descent-override: 37%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LG Fallback B3';
+  src: local('Impact');
+  size-adjust: 54%;
+  ascent-override: 180%;
+  descent-override: 43%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --ink: #0a0a0b;
+  --ink-1: #0e0e10;
+  --ink-2: #121215;
+  --ink-3: #17171b;
+  --bone: #efe9dd;
+  --bone-2: #cfc9bd;
+  --muted: #a39e93;
+  --hot: #ff6a2b;
+  --line: rgba(239, 233, 221, 0.14);
+  --line-2: rgba(239, 233, 221, 0.3);
+
+  --font-d: 'League Gothic', 'LG Fallback A', 'LG Fallback B', 'Arial Narrow', sans-serif;
+  --font-t: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --gutter: clamp(20px, 4vw, 64px);
+  /* the measure: the width of the screen between the gutters */
+  --avail: calc(100vw - 2 * var(--gutter));
+  --head-h: 60px;
+  --vh: 100vh;
+  --radius: 24px;
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --glide: cubic-bezier(0.16, 0.8, 0.24, 1);
+
+  /* small text that scales up on very large screens */
+  --cap: 12.5px;
+
+  /* film perforations, drawn once and reused */
+  --perf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20' width='40' height='20'%3E%3Crect x='10' y='1' width='20' height='18' rx='4.5' fill='%230a0a0b'/%3E%3C/svg%3E");
+}
+@supports (height: 100svh) {
+  :root {
+    --vh: 100svh;
+  }
+}
+
+/* The title card is laid out from lengths that are worked out from one another (the switches for
+   what fits, the title size, the portrait size, where each stands). They are registered as lengths so
+   that each is worked out once, where it is set, and handed down as a finished number: left as plain
+   custom properties, every use would work the whole chain out again from the start. */
+@property --low {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --two {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --long {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --own {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --line3 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --line4 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --wrap {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --bill {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --more {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --around {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --small {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --H {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --fs {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --S {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --slack {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --y0 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --ax {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --ay {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --shift {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --split {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --meta-w {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --s2 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --s3 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --s4 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --r2 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --rise {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+html {
+  background: var(--ink);
+  /* a control that takes focus is never left underneath the fixed header */
+  scroll-padding-top: var(--head-h);
+  /* a link reached with Tab stops clear of the bottom edge, focus ring included */
+  scroll-padding-bottom: 32px;
+}
+body {
+  position: relative;
+  overflow-x: clip;
+  background: var(--ink);
+  color: var(--bone);
+  font: 400 1rem/1.6 var(--font-t);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+a {
+  text-decoration: none;
+}
+strong,
+b {
+  font-weight: 600;
+}
+::selection {
+  background: var(--hot);
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+a.skip-link {
+  position: fixed;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--bone);
+  color: var(--ink);
+}
+a.skip-link:focus {
+  top: 12px;
+}
+
+/* small wide-tracked captions, sentence case */
+.cap {
+  font: 500 var(--cap) / 1.4 var(--font-t);
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* An inline list with a separator between neighbours. The separator leads each item, and the list is
+   shifted left by its width and clipped there, so no line starts or ends with one. */
+.seps {
+  --sep: 1.1em;
+  --pad: 0px;
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(var(--sep) * -1);
+  clip-path: inset(-0.3em -2px -0.3em calc(var(--sep) + var(--pad)));
+}
+.seps > * {
+  display: inline-flex;
+  align-items: center;
+}
+.seps > ::before {
+  content: '';
+  flex: none;
+  width: 0.15em;
+  height: 0.15em;
+  margin: 0 calc((var(--sep) - 0.15em) / 2);
+  border-radius: 50%;
+  background: var(--hot);
+}
+.seps--slash > ::before,
+.seps--mid > ::before {
+  content: '/';
+  width: var(--sep);
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hot);
+  text-align: center;
+}
+.seps--mid > ::before {
+  content: '·';
+}
+
+/* ---------------------------------------------------------------- film chrome */
+
+.ruler {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  pointer-events: none;
+}
+.progress {
+  display: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 95;
+  height: 2px;
+  background: var(--hot);
+  transform: scaleX(var(--pin, 1));
+  transform-origin: 0 50%;
+}
+html.kit-on .progress {
+  display: block;
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+}
+.grain i {
+  position: absolute;
+  inset: -120px;
+  opacity: 0.085;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  background: radial-gradient(125% 95% at 50% 46%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+/* ---------------------------------------------------------------- header */
+
+.head {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--head-h);
+  padding: 0 calc(var(--gutter) - 11px) 0 var(--gutter);
+  pointer-events: none;
+  animation: drop 0.7s var(--ease) backwards;
+}
+/* a band of ink that ends at the header's own bottom edge: nothing is blurred, and nothing shows through */
+.head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--ink) 0, var(--ink) calc(100% - 20px), rgba(10, 10, 11, 0) 100%);
+}
+.head > * {
+  pointer-events: auto;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: auto;
+}
+.brand__bug {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  font: 400 20px/1 var(--font-d);
+  letter-spacing: 0.04em;
+  text-indent: 0.04em;
+}
+.brand__bug::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255, 106, 43, 0) 0deg 230deg, rgba(255, 106, 43, 0.85) 360deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+}
+/* On small screens the name and title are in the title card; here they stay as the link's name only. */
+.brand__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.brand__name {
+  display: block;
+  font: 600 20px/1.2 var(--font-t);
+  letter-spacing: -0.005em;
+}
+.brand__role {
+  display: block;
+  margin-top: 3px;
+  font: 500 14px/1.3 var(--font-t);
+  letter-spacing: 0.06em;
+  color: var(--bone-2);
+}
+
+.nav ul {
+  display: flex;
+}
+.nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 7px;
+  font: 500 13px/1 var(--font-t);
+  letter-spacing: 0.02em;
+  color: var(--bone-2);
+}
+.nav a::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 9px;
+  height: 1px;
+  background: var(--hot);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.4s var(--ease);
+}
+.nav a:hover,
+.nav a[aria-current='true'] {
+  color: var(--bone);
+}
+.nav a:hover::after,
+.nav a[aria-current='true']::after {
+  transform: scaleX(1);
+  transform-origin: 0 50%;
+}
+
+/* the CV is one tap away on every screen, all the way down the page (and its label is never squeezed) */
+.btn.head__cv {
+  flex: none;
+  min-height: 44px;
+  margin: 0 7px 0 6px;
+  padding: 0 16px;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.head__cv .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Small phones: the links move into a scene-selection menu. (From 700px the links run along the
+   header. If what they say ever needs more room than that, the page prints rules that keep the menu
+   up to the width where they fit: see the header rules in index.astro, which mirror the sizes here.) */
+.menu {
+  display: none;
+}
+.menu__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  list-style: none;
+  cursor: pointer;
+}
+.menu__btn::-webkit-details-marker {
+  display: none;
+}
+.menu__icon {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 12px;
+}
+.menu__icon i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bone);
+  transition: transform 0.3s var(--ease);
+}
+.menu__icon i:first-child {
+  top: 0;
+}
+.menu__icon i:last-child {
+  bottom: 0;
+}
+.menu[open] .menu__icon i:first-child {
+  transform: translate3d(0, 5px, 0) rotate(45deg);
+}
+.menu[open] .menu__icon i:last-child {
+  transform: translate3d(0, -5px, 0) rotate(-45deg);
+}
+.menu__panel {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  align-content: center;
+  padding: calc(var(--head-h) + 12px) var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(10, 10, 11, 0.985);
+  animation: fade-in 0.25s var(--ease) backwards;
+}
+.menu:not([open]) .menu__panel {
+  display: none;
+}
+.menu__panel li + li {
+  border-top: 1px solid var(--line);
+}
+.menu__panel a {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  min-height: 64px;
+  padding: 10px 0 6px;
+  font: 400 clamp(44px, 14vw, 60px) / 0.9 var(--font-d);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.menu__panel a[aria-current='true'] {
+  color: var(--hot);
+}
+.menu__no {
+  font: 500 12.5px/1 var(--font-t);
+  letter-spacing: 0.2em;
+  color: var(--hot);
+  font-variant-numeric: tabular-nums;
+}
+html.menu-open {
+  overflow: hidden;
+}
+/* Without the script nothing closes the menu when a scene is chosen. So until the script has started,
+   the open menu is a short list under the header instead of a full screen: the page stays in view
+   beneath it and is seen to move. */
+html:not(.kit-on):not(.kit-reduced) .menu[open] .menu__panel {
+  position: absolute;
+  inset: var(--head-h) 0 auto 0;
+  align-content: start;
+  max-height: calc(var(--vh) - var(--head-h));
+  padding: 2px var(--gutter) 10px;
+  border-bottom: 1px solid var(--line-2);
+  background: var(--ink);
+}
+html:not(.kit-on):not(.kit-reduced) .menu__panel a {
+  min-height: 48px;
+  padding: 8px 0 4px;
+  font-size: 34px;
+}
+/* ...and the scene that was chosen lands just below the list, not behind it (a row of it is 49px) */
+html:not(.kit-on):not(.kit-reduced):has(.menu[open]) .scene {
+  scroll-margin-top: calc(var(--links, 6) * 49px + 12px - var(--head-h));
+}
+@media (max-width: 699.98px) {
+  .nav {
+    display: none;
+  }
+  .menu {
+    display: block;
+  }
+  .btn.head__cv {
+    margin-right: 2px;
+  }
+}
+/* the menu on a phone held on its side: two columns, so every scene is on show without scrolling */
+@media (max-height: 559.98px) and (min-width: 480px) {
+  .menu__panel ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  .menu__panel li,
+  .menu__panel li + li {
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .menu__panel a {
+    min-height: 52px;
+    padding: 8px 0 4px;
+    font-size: 38px;
+  }
+  html:not(.kit-on):not(.kit-reduced):has(.menu[open]) .scene {
+    scroll-margin-top: calc(var(--link-rows, 3) * 49px + 13px - var(--head-h));
+  }
+}
+
+/* ---------------------------------------------------------------- buttons, status */
+
+.btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  overflow: hidden;
+  border-radius: 999px;
+  font: 600 15px/1 var(--font-t);
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  transition: transform 0.25s var(--ease);
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  transform: translate3d(0, 102%, 0);
+  transition: transform 0.5s var(--ease);
+}
+.btn--primary {
+  background: var(--hot);
+  color: var(--ink);
+}
+.btn--primary::before {
+  background: var(--bone);
+}
+.btn--ghost {
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: rgba(10, 10, 11, 0.35);
+}
+.btn--ghost::before {
+  background: rgba(239, 233, 221, 0.14);
+}
+.btn .icon {
+  transition: transform 0.35s var(--ease);
+}
+.btn:hover::before {
+  transform: none;
+}
+.btn:hover .icon {
+  transform: translate3d(0, 2px, 0);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+/* the availability line can run to two lines on a phone: the dot stays with the first */
+.status {
+  display: inline-flex;
+  align-items: flex-start;
+  color: var(--bone);
+}
+.status > span {
+  text-wrap: balance;
+}
+.status .status__dot {
+  margin-top: calc(0.7em - 4px);
+}
+.status__dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--hot);
+}
+.status__dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--hot);
+  opacity: 0;
+}
+
+/* a link inside a sentence */
+.link {
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--hot);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.link:hover {
+  color: var(--hot);
+}
+
+/* ---------------------------------------------------------------- scenes */
+
+.scene {
+  position: relative;
+  overflow-x: clip;
+  /* ...while a jump from the navigation still lands a scene at the very top of the screen */
+  scroll-margin-top: calc(var(--head-h) * -1);
+}
+.scene-cap {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.scene-cap .cap {
+  color: var(--bone);
+}
+
+/* ================================================================ title card */
+
+.hero {
+  z-index: 1;
+  background: var(--ink);
+}
+.hero__stage {
+  position: relative;
+  /* One scalable lock-up: everything below is a multiple of the title size.
+     The page measures the title in the display face and passes what it found, in em: --tm the measure
+     its lines are set to, --tw the widest line with its hanging punctuation, --ww the widest line when
+     nothing is condensed, --ta where the portrait stands on wide screens.
+
+     It also measures the lines of text around the title, in em of their own size: --nw the name, --rw
+     the two job titles on one line, --aw the second of them, --pw the place (--pt with wide tracking,
+     --p1 on two lines), --sw the availability line, --b1 and --b2 the labels of the two buttons. From
+     those come the switches below. Each is 0px or 1px: 1px when something does not fit where it would
+     normally go. Nothing here looks at how the text really wrapped, so the card is laid out the same
+     before and after the fonts arrive. */
+  --name-fs: 17px;
+  --role-fs: clamp(14px, 3.7vw, 15px);
+  --btn-fs: 15px;
+  --btn-gap: 10px;
+  /* the place has no room beside the name: it moves down beside the second job title */
+  --low: clamp(
+    0px,
+    calc((var(--nw, 11.4) * var(--name-fs) + var(--pw, 9.1) * var(--cap) + 10px - var(--avail)) * 999),
+    1px
+  );
+  /* the two job titles do not fit one line (or the place needs the room beside the second): they stack */
+  --two: max(
+    var(--low),
+    clamp(0px, calc((var(--rw, 22.7) * var(--role-fs) + 2px - var(--avail)) * 999), 1px)
+  );
+  /* ...and the first of them is too long for a line by itself: it takes two */
+  --long: clamp(0px, calc((var(--r1, 12.5) * var(--role-fs) + 2px - var(--avail)) * 999), 1px);
+  /* ...and no room beside the second job title either: the place takes a line of its own */
+  --own: min(
+    var(--low),
+    clamp(
+      0px,
+      calc((var(--aw, 9.2) * var(--role-fs) + var(--pw, 9.1) * var(--cap) + 10px - var(--avail)) * 999),
+      1px
+    )
+  );
+  /* the availability line needs a third line, or a fourth (it has two to begin with; a line of words
+     is rarely fuller than nine tenths of its measure) */
+  --line3: clamp(0px, calc((var(--sw, 30) * var(--cap) - 1.8 * (var(--avail) - 18px)) * 999), 1px);
+  --line4: clamp(0px, calc((var(--sw, 30) * var(--cap) - 2.7 * (var(--avail) - 18px)) * 999), 1px);
+  /* a button's label (with its icon) is wider than half the row: the buttons stack */
+  --half: calc((var(--avail) - 10px) / 2 - 12px);
+  --wrap: max(
+    clamp(0px, calc((var(--b1, 6.7) * var(--btn-fs) + var(--btn-gap) + 16px - var(--half)) * 999), 1px),
+    clamp(0px, calc((var(--b2, 5.9) * var(--btn-fs) - var(--half)) * 999), 1px)
+  );
+  /* How much lower the lock-up starts for the billing above it (12px for a second line of job titles,
+     20px for a third, 18px for the place on its own line), and how much more the card needs below it
+     (17.5px for each extra line of availability, 62px for a second row of buttons). */
+  --bill: calc(var(--two) * 12 + var(--long) * 20 + var(--own) * 18);
+  --more: calc(var(--bill) + (var(--line3) + var(--line4)) * 17.5 + var(--wrap) * 62);
+  /* What the rest of the card needs: the billing above the title (124px), the gap under the portrait
+     (12px), then the availability line on two lines, the buttons and their margins (126px). */
+  --around: calc(262px + var(--more));
+  /* the smallest the portrait gets: 240px, less when the text around it takes more room */
+  --small: max(180px, calc(240px - 2 * var(--more)));
+  /* The card is as tall as the screen. Only where the text around the title has grown so much that a
+     small phone would squeeze the title under 15vw does the card grow past the screen instead. */
+  --H: max(var(--vh), 560px, calc(var(--around) + 0.66 * var(--small) + 2.305 * min(15vw, 56px)));
+  /* The title is as large as the width allows (its letters inside the gutters, a hanging comma still on
+     the screen), the height allows, and the smallest portrait allows. */
+  --fs: min(
+    calc(var(--avail) * 0.98 / var(--tm, 2.84)),
+    calc((100vw - var(--gutter) - 4px) / var(--tw, 2.98)),
+    calc(var(--H) * 0.155),
+    calc((var(--H) - var(--around) - 0.66 * var(--small)) / 2.305)
+  );
+  --S: clamp(var(--small), calc((var(--H) - var(--around) - 2.305 * var(--fs)) / 0.66), 96vw);
+  --slack: max(0px, calc(var(--H) - var(--around) - 2.305 * var(--fs) - 0.66 * var(--S)));
+  --x0: var(--gutter);
+  --y0: calc(124px + var(--bill) + 0.45 * var(--slack));
+  --ax: calc(54vw - var(--S) / 2);
+  --ay: calc(var(--y0) + 1.57 * var(--fs) + 6px - 0.03 * var(--S));
+  --ring: calc(var(--S) * 1.3);
+  --glow: calc(var(--S) * 2.1);
+}
+.hero__screen {
+  position: relative;
+  height: var(--H);
+  overflow: hidden;
+  overflow: clip;
+  background:
+    radial-gradient(90% 70% at 62% 44%, #17100c 0%, rgba(10, 10, 11, 0) 62%),
+    radial-gradient(60% 46% at 0% 100%, rgba(255, 106, 43, 0.07), rgba(255, 106, 43, 0) 70%), var(--ink);
+}
+
+/* the set: a film-leader reticle behind the portrait */
+.set,
+.contact__set {
+  position: absolute;
+  z-index: 0;
+  width: 0;
+  height: 0;
+  color: var(--bone);
+  pointer-events: none;
+}
+.set {
+  left: calc(var(--ax) + 0.48 * var(--S));
+  top: calc(var(--ay) + 0.45 * var(--S));
+  transform-origin: calc(0.02 * var(--S)) calc(0.55 * var(--S));
+  transform: translate3d(
+      calc(var(--rx, 0px) + var(--mx, 0) * 7px),
+      calc(var(--ry, 0px) + var(--my, 0) * 6px),
+      0
+    )
+    scale(var(--rs, 1));
+}
+.set__glow {
+  position: absolute;
+  left: calc(var(--glow) / -2);
+  top: calc(var(--glow) / -2);
+  width: var(--glow);
+  height: var(--glow);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 106, 43, 0.38),
+    rgba(255, 106, 43, 0.15) 40%,
+    rgba(255, 106, 43, 0) 72%
+  );
+  transform: translate3d(calc(var(--mx, 0) * 3.2vw), calc(var(--my, 0) * 2.4vw), 0);
+}
+/* an anamorphic streak through the eye line, and a hairline plumb */
+.set__h {
+  position: absolute;
+  left: calc(var(--ring) * -0.98);
+  top: -1px;
+  width: calc(var(--ring) * 1.96);
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 106, 43, 0),
+    rgba(255, 138, 87, 0.5) 30%,
+    rgba(255, 238, 220, 0.85) 50%,
+    rgba(255, 138, 87, 0.5) 70%,
+    rgba(255, 106, 43, 0)
+  );
+  animation: fade-in 0.9s var(--ease) backwards;
+}
+.set__h::after {
+  content: '';
+  position: absolute;
+  inset: -11px 12%;
+  background: radial-gradient(closest-side, rgba(255, 122, 62, 0.26), rgba(255, 122, 62, 0));
+}
+.set__v {
+  position: absolute;
+  left: 0;
+  top: -200vh;
+  width: 1px;
+  height: 400vh;
+  background: rgba(239, 233, 221, 0.08);
+}
+.set__rings,
+.set__sweep {
+  position: absolute;
+  left: calc(var(--ring) / -2);
+  top: calc(var(--ring) / -2);
+  width: var(--ring);
+  height: var(--ring);
+  max-width: none;
+  border-radius: 50%;
+  animation: fade-in 0.9s var(--ease) backwards;
+}
+.set__sweep,
+.leader__sweep {
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 106, 43, 0) 0deg 285deg,
+    rgba(255, 106, 43, 0.05) 325deg,
+    rgba(255, 106, 43, 0.24) 359.5deg,
+    rgba(255, 106, 43, 0) 360deg
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent 0 30%, #000 31%);
+  mask: radial-gradient(closest-side, transparent 0 30%, #000 31%);
+}
+.set__sweep::after,
+.leader__sweep::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 0;
+  width: 1px;
+  height: 50%;
+  background: linear-gradient(rgba(255, 106, 43, 0.9), rgba(255, 106, 43, 0.15));
+}
+
+/* top billing: name and both titles (tall screens; on wide screens the header carries the name) */
+.bill {
+  position: absolute;
+  z-index: 4;
+  left: var(--x0);
+  right: var(--gutter);
+  top: calc(var(--head-h) + 10px);
+  display: grid;
+  gap: 3px;
+  animation: fade-up 0.7s var(--ease) backwards;
+}
+.bill__name {
+  font: 600 var(--name-fs, 17px) / 1.25 var(--font-t);
+  letter-spacing: 0.005em;
+}
+.bill__role,
+.cta__roles {
+  display: flex;
+  flex-wrap: wrap;
+  font: 500 var(--role-fs, 14px) / 1.35 var(--font-t);
+  letter-spacing: 0.01em;
+  color: var(--bone-2);
+}
+.place span + span::before {
+  content: '·';
+  margin: 0 0.45em;
+  color: var(--hot);
+}
+/* The two job titles are a separated list (.seps): a dot between them on one line, none when they
+   stack. When the card has decided they stack (--two), the first takes the whole line. A line that
+   runs a pixel or two long before the web font arrives is not clipped at the gutter. */
+.bill__role {
+  clip-path: inset(-0.3em calc(var(--gutter) * -1) -0.3em var(--sep));
+}
+.bill__role > :first-child {
+  min-width: min(100%, calc(var(--two, 0px) * 9999));
+}
+
+/* the title: three lines, two behind the portrait and one in front of it */
+.title {
+  position: absolute;
+  left: var(--x0);
+  top: var(--y0);
+  margin-left: -0.028em;
+  font: 400 var(--fs) / 0.8 var(--font-d);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--bone);
+  pointer-events: none;
+}
+/* On tall screens the lines are set to one measure with the width axis, punctuation hanging: the page
+   works out each line's place on the axis (--st) from what the line says. */
+.title__line {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: max-content;
+  font-stretch: var(--st, 100%);
+  transform: translate3d(
+    calc(var(--tx, 0px) + var(--mx, 0) * var(--px, -10px)),
+    calc(var(--my, 0) * var(--py, -6px)),
+    0
+  );
+}
+/* a condensed line falls back to a face cut for its width, so the swap to the web font barely moves it */
+.title__line--snug {
+  font-family: 'League Gothic', 'LG Fallback A2', 'LG Fallback B2', 'Arial Narrow', sans-serif;
+}
+.title__line--tight {
+  font-family: 'League Gothic', 'LG Fallback A3', 'LG Fallback B3', 'Arial Narrow', sans-serif;
+}
+.title__line--2 {
+  --px: -6px;
+  --py: -5px;
+}
+.title__line--3 {
+  z-index: 3;
+  margin-top: calc(0.66 * var(--S) + 12px - 0.065 * var(--fs));
+  text-shadow: 0 0.03em 0.16em rgba(0, 0, 0, 0.5);
+  --px: 20px;
+  --py: 10px;
+}
+.title__in {
+  display: flex;
+  align-items: baseline;
+}
+.title__line--1 .title__in {
+  animation: in-right 0.8s var(--ease) backwards;
+}
+.title__line--2 .title__in {
+  animation: in-left 0.8s var(--ease) 0.05s backwards;
+}
+.title__line--3 .title__in {
+  animation: in-right 0.8s var(--ease) 0.1s backwards;
+}
+/* a comma that ends a line is lifted and set a little smaller, so its tail stays out of the line below */
+.title__hang {
+  display: block;
+  transform: translate3d(0, -0.075em, 0) scale(0.8);
+  transform-origin: 0 100%;
+}
+
+/* the portrait rig */
+.rig {
+  position: absolute;
+  z-index: 2;
+  left: var(--ax);
+  top: var(--ay);
+  width: var(--S);
+  height: var(--S);
+  transform-origin: 50% 100%;
+  transform: translate3d(
+      calc(var(--rx, 0px) + var(--mx, 0) * 7px),
+      calc(var(--ry, 0px) + var(--my, 0) * 6px),
+      0
+    )
+    scale(var(--rs, 1));
+  pointer-events: none;
+}
+.rig__rise {
+  width: 100%;
+  height: 100%;
+  animation: rise 0.9s var(--ease) backwards;
+}
+.portrait {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image:
+    linear-gradient(#000 72%, rgba(0, 0, 0, 0) 99%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0) 0, #000 10%, #000 90%, rgba(0, 0, 0, 0) 100%);
+  mask-image:
+    linear-gradient(#000 72%, rgba(0, 0, 0, 0) 99%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0) 0, #000 10%, #000 90%, rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transform: perspective(1100px) rotateY(calc(var(--mx, 0) * 7deg)) rotateX(calc(var(--my, 0) * -5deg));
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  object-position: 50% 50%;
+}
+
+/* buttons, titles and status */
+.cta {
+  position: absolute;
+  z-index: 4;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fade-up 0.7s var(--ease) 0.15s backwards;
+}
+/* two buttons side by side, each half the row; one above the other when a label is too long for that */
+.cta__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cta__btns .btn {
+  flex: 1 1 calc(50% - 5px + var(--wrap, 0px) * 999);
+  min-width: 0;
+}
+/* on tall screens the availability line has two lines' worth of room (more when it is longer) and
+   sits on the buttons */
+.cta__meta {
+  order: -1;
+  display: grid;
+  gap: 5px;
+  align-content: end;
+  min-height: calc(35px + (var(--line3, 0px) + var(--line4, 0px)) * 17.5);
+  font: 500 var(--cap) / 1.4 var(--font-t);
+  letter-spacing: 0.03em;
+  /* a soft halo of ink keeps the reticle's ticks from running through the letters */
+  text-shadow:
+    0 0 3px var(--ink),
+    0 0 12px var(--ink);
+}
+.cta__roles {
+  display: none;
+}
+
+/* place and scroll cue. On tall screens only the place shows, in the corner of the frame. */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  font: 500 var(--cap) / 1.4 var(--font-t);
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-shadow:
+    0 0 3px var(--ink),
+    0 0 12px var(--ink);
+  pointer-events: none;
+  animation: fade-up 0.7s var(--ease) backwards;
+}
+/* beside the name; where that is too tight, beside the second job title, or on a line of its own */
+/* The caption on the light line, at the frame's right edge: that side of the portrait is empty on every
+   screen. It stands on the line on tall screens, where the title's last line is close below, and hangs
+   under it on wide ones. The halo of ink keeps the reticle's ticks from running through the words. */
+.spec {
+  position: absolute;
+  z-index: 4;
+  right: var(--gutter);
+  top: calc(var(--ay) + 0.45 * var(--S) - 10px);
+  translate: 0 -100%;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font: 500 clamp(12.5px, calc(0.45vw + 8px), 17px) / 1.4 var(--font-t);
+  letter-spacing: 0.02em;
+  color: var(--bone);
+  text-shadow:
+    0 0 3px var(--ink),
+    0 0 10px var(--ink);
+}
+@media (min-aspect-ratio: 1/1) {
+  .spec {
+    top: calc(var(--ay) + 0.45 * var(--S) + 12px);
+    translate: none;
+  }
+}
+.place {
+  position: absolute;
+  right: var(--gutter);
+  top: calc(
+    var(--head-h) + 13px + var(--low, 0px) * 41 + min(var(--low, 0px), var(--long, 0px)) * 20 +
+      var(--own, 0px) * 21
+  );
+  display: flex;
+  letter-spacing: 0.03em;
+  color: var(--bone-2);
+}
+.hud__cue {
+  display: none;
+  align-items: center;
+}
+.hud__cue i {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 48px;
+  overflow: hidden;
+  background: var(--line-2);
+}
+.hud__cue i::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 55% 0;
+  background: var(--hot);
+}
+
+/* second beat of the hero: the statement and the lede */
+.intro {
+  position: relative;
+  z-index: 6;
+  padding: clamp(36px, 8vw, 88px) var(--gutter) clamp(22px, 4.4vw, 44px);
+  background: var(--ink);
+}
+.statement {
+  font: 400 clamp(32px, 11vw, 76px) / 0.98 var(--font-d);
+  letter-spacing: 0.004em;
+  text-wrap: balance; /* no single word left on the last line */
+}
+.w {
+  display: inline-block;
+  margin-bottom: -0.14em;
+  padding-bottom: 0.14em;
+  overflow: hidden;
+  overflow: clip;
+  vertical-align: top;
+}
+.w__in {
+  display: inline-flex;
+}
+.w__hot {
+  color: var(--hot);
+}
+.lede {
+  max-width: 35em;
+  margin-top: clamp(16px, 2.6vw, 28px);
+  font-size: clamp(16.5px, 0.5vw + 11.5px, 24px);
+  line-height: 1.58;
+  color: var(--bone-2);
+  text-wrap: pretty;
+}
+
+/* third beat: the technologies. Without the motion kit a plain wrapped list, with it a ticker. */
+.tape {
+  position: relative;
+  z-index: 6;
+  padding: 0 var(--gutter) calc(clamp(36px, 8vw, 88px) + var(--radius));
+  overflow: hidden;
+  overflow: clip;
+  background: var(--ink);
+}
+.tape__run {
+  --sep: 1.26em;
+  gap: 6px 0;
+  font: 400 clamp(24px, 3.1vw, 40px) / 1.1 var(--font-d);
+  letter-spacing: 0.02em;
+  color: var(--bone-2);
+}
+.tape__run li {
+  white-space: nowrap;
+}
+.tape__run[aria-hidden='true'] {
+  display: none;
+}
+
+/* ================================================================ about */
+
+.about {
+  z-index: 2;
+  margin-top: calc(var(--radius) * -1);
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background:
+    radial-gradient(70% 46% at 100% 0%, rgba(255, 106, 43, 0.07), rgba(255, 106, 43, 0) 70%), var(--ink);
+}
+.about__inner {
+  display: grid;
+  gap: clamp(26px, 6vw, 60px);
+  padding: calc(var(--head-h) + 24px) var(--gutter) calc(clamp(30px, 8vw, 88px) + var(--radius));
+}
+.about__story {
+  display: grid;
+  gap: clamp(18px, 4vw, 34px);
+}
+.about__head {
+  display: grid;
+  gap: 8px;
+}
+/* A scene's one-word title (here, Experience and Skills) is as large as its scene likes, and never
+   wider than the measure: the page passes the width of its longest word in em (--w). The 1.1 leaves
+   room for the scale it arrives with. A title of several words wraps. */
+.about__title {
+  --fit: calc(var(--avail) / (var(--w, 2) * 1.1));
+  width: max-content;
+  max-width: 100%;
+  font: 400 min(clamp(90px, 28vw, 300px), var(--fit)) / 0.8 var(--font-d);
+  text-transform: uppercase;
+  transform-origin: 0 60%;
+}
+.about__text {
+  display: grid;
+  gap: 0.95em;
+  max-width: 40em;
+}
+.about__p {
+  font-size: clamp(16px, 0.15vw + 15.4px, 20px);
+  line-height: 1.58;
+  color: var(--bone-2);
+  text-wrap: pretty;
+}
+.about__p--lead {
+  font-size: clamp(17px, 0.36vw + 15.6px, 25px);
+  line-height: 1.5;
+  color: var(--bone);
+}
+
+/* what I do: a list in front of a countdown leader */
+.does {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 10px;
+  padding-top: clamp(18px, 3vw, 28px);
+  border-top: 1px solid var(--line);
+}
+.does__title {
+  color: var(--bone);
+}
+.does__list {
+  display: grid;
+}
+.does__list li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: baseline;
+  padding: 0.17em 0;
+  font: 400 clamp(24px, 6.3vw, 42px) / 1 var(--font-d);
+  letter-spacing: 0.012em;
+  text-transform: uppercase;
+}
+.does__no {
+  font: 500 12.5px/1 var(--font-t);
+  letter-spacing: 0.16em;
+  color: var(--hot);
+  font-variant-numeric: tabular-nums;
+}
+.leader {
+  position: absolute;
+  z-index: -1;
+  right: -26%;
+  top: 56%;
+  width: min(84vw, 480px);
+  aspect-ratio: 1;
+  color: var(--bone);
+  transform: translate3d(0, -50%, 0);
+  pointer-events: none;
+}
+.leader__rings,
+.leader__sweep {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border-radius: 50%;
+}
+.leader__h,
+.leader__v {
+  position: absolute;
+  background: rgba(239, 233, 221, 0.1);
+}
+.leader__h {
+  left: -12%;
+  right: -12%;
+  top: 50%;
+  height: 1px;
+}
+.leader__v {
+  top: -12%;
+  bottom: -12%;
+  left: 50%;
+  width: 1px;
+}
+.leader__count span::before,
+.chapter__ghost::before,
+.credit__year::before {
+  content: attr(data-n);
+}
+.leader__count span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 400 min(40vw, 228px) / 1 var(--font-d);
+  font-variant-numeric: tabular-nums;
+  color: rgba(239, 233, 221, 0.03);
+  -webkit-text-stroke: 1px rgba(239, 233, 221, 0.24);
+  opacity: 0;
+}
+.leader__count span:last-child {
+  opacity: 1;
+}
+
+/* ================================================================ reading scenes: their title */
+
+/* Two lines on tall screens, one on wide ones. The size comes from the width of the title in the
+   display face (--m the wider line, --n the whole title, in em), so it fills the measure whatever it
+   says, with room for the scale it arrives with; if a line still runs long it wraps, it is never cut. */
+.big {
+  font: 400 min(28vw, calc(var(--avail) / (var(--m, 3.5) * 1.12))) / 0.8 var(--font-d);
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+  transform-origin: 0 60%;
+}
+.big__line {
+  display: block;
+}
+.big__line + .big__line {
+  margin-top: 0.05em;
+}
+.big__hot {
+  color: var(--hot);
+}
+
+/* ================================================================ how I work with AI */
+
+.ai {
+  z-index: 3;
+  margin-top: calc(var(--radius) * -1);
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background:
+    radial-gradient(64% 34% at 0% 0%, rgba(255, 106, 43, 0.07), rgba(255, 106, 43, 0) 70%), var(--ink-1);
+  box-shadow: 0 -28px 60px -20px rgba(0, 0, 0, 0.7);
+}
+.ai__inner {
+  display: grid;
+  gap: clamp(22px, 5vw, 40px);
+  padding: calc(var(--head-h) + 24px) var(--gutter) calc(clamp(30px, 8vw, 80px) + var(--radius));
+}
+.ai__head {
+  display: grid;
+  gap: 8px;
+}
+.ai__intro {
+  max-width: 42em;
+  margin-top: clamp(8px, 2vw, 16px);
+  font-size: clamp(17px, 0.36vw + 15.6px, 25px);
+  line-height: 1.5;
+  color: var(--bone);
+  text-wrap: pretty;
+}
+
+/* The director's monitor: a frame cut in thirds. The rules sit in its cells, the numbers are its
+   read-out, and the bar along the top carries a recording dot and a timecode. */
+.monitor {
+  --edge: clamp(14px, 2vw, 30px);
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(180deg, rgba(239, 233, 221, 0.022) 0 1px, rgba(239, 233, 221, 0) 1px 4px),
+    radial-gradient(50% 60% at 100% 0%, rgba(255, 106, 43, 0.07), rgba(255, 106, 43, 0) 70%), var(--ink);
+}
+/* the corner marks of the frame */
+.monitor::before {
+  --c: linear-gradient(var(--bone), var(--bone));
+  --l: clamp(16px, 2.2vw, 34px);
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  background:
+    var(--c) 0 0 / var(--l) 2px,
+    var(--c) 0 0 / 2px var(--l),
+    var(--c) 100% 0 / var(--l) 2px,
+    var(--c) 100% 0 / 2px var(--l),
+    var(--c) 0 100% / var(--l) 2px,
+    var(--c) 0 100% / 2px var(--l),
+    var(--c) 100% 100% / var(--l) 2px,
+    var(--c) 100% 100% / 2px var(--l);
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.monitor__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: clamp(36px, 3.4vw, 50px);
+  padding: 0 var(--edge);
+  border-bottom: 1px solid var(--line);
+  font: 500 var(--cap) / 1 var(--font-t);
+  letter-spacing: 0.2em;
+  color: var(--bone-2);
+  font-variant-numeric: tabular-nums;
+}
+.monitor__rec {
+  display: inline-flex;
+  align-items: center;
+}
+.monitor__tc::after {
+  content: '00:00:00:00';
+}
+/* which rule is in focus: only shown while the motion kit drives it */
+.monitor__at {
+  display: none;
+  color: var(--bone);
+}
+
+.rules {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  overflow: clip;
+}
+/* Every cell draws the lines above it and to its left. Shifted by their own width, the lines on the
+   outside of the grid fall under the clip, so the count of rules and of columns can change freely. */
+.rule {
+  --nw: clamp(34px, 3.3vw, 58px);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--nw) minmax(0, 1fr);
+  align-content: start;
+  align-items: baseline;
+  gap: 7px 0;
+  margin: -1px 0 0 -1px;
+  padding: clamp(15px, 2vw, 28px) var(--edge) clamp(16px, 2.1vw, 30px);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+/* focus brackets: with the motion kit running they lock on to one rule after another */
+.rule::before {
+  --c: linear-gradient(var(--hot), var(--hot));
+  --l: clamp(11px, 1.2vw, 18px);
+  content: '';
+  position: absolute;
+  inset: clamp(5px, 0.6vw, 9px);
+  background:
+    var(--c) 0 0 / var(--l) 2px,
+    var(--c) 0 0 / 2px var(--l),
+    var(--c) 100% 0 / var(--l) 2px,
+    var(--c) 100% 0 / 2px var(--l),
+    var(--c) 0 100% / var(--l) 2px,
+    var(--c) 0 100% / 2px var(--l),
+    var(--c) 100% 100% / var(--l) 2px,
+    var(--c) 100% 100% / 2px var(--l);
+  background-repeat: no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+/* a registration mark where the lines of the frame cross */
+.rule::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(var(--bone-2), var(--bone-2)) 50% 50% / 100% 1px no-repeat,
+    linear-gradient(var(--bone-2), var(--bone-2)) 50% 50% / 1px 100% no-repeat;
+  pointer-events: none;
+}
+.rule__no {
+  position: relative;
+  font: 400 clamp(27px, 2.5vw, 44px) / 0.95 var(--font-d);
+  color: var(--hot);
+  font-variant-numeric: tabular-nums;
+}
+.rule__title {
+  font: 400 clamp(27px, 2.5vw, 44px) / 0.95 var(--font-d);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  transition: transform 0.45s var(--ease);
+}
+.rule__body {
+  grid-column: 1 / -1;
+  font-size: clamp(15.5px, 0.25vw + 14.6px, 19px);
+  line-height: 1.5;
+  color: var(--bone-2);
+  text-wrap: pretty;
+}
+@media (hover: hover) {
+  .rule:hover .rule__title {
+    transform: translate3d(8px, 0, 0);
+  }
+}
+
+/* The read-out: the numbers along the bottom of the frame. The page says how many columns they take
+   (--cols on a phone, --cols-w from 620px: three numbers make one row, four make two rows of two on
+   a phone). As in the grid of rules, every cell draws the lines above it and to its left, and the
+   ones on the outside fall under the clip. */
+.readout {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  overflow: hidden;
+  overflow: clip;
+  border-top: 1px solid var(--line-2);
+}
+.readout__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -1px 0 0 -1px;
+  padding: clamp(13px, 1.8vw, 24px) clamp(10px, 2vw, 30px) clamp(14px, 1.9vw, 26px);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.readout dt {
+  font: 400 clamp(44px, 12.5vw, 112px) / 0.8 var(--font-d);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.readout dd {
+  max-width: 15em;
+  font: 500 13px/1.4 var(--font-t);
+  letter-spacing: 0.02em;
+  color: var(--bone-2);
+}
+
+/* ================================================================ selected work */
+
+.work {
+  z-index: 4;
+  margin-top: calc(var(--radius) * -1);
+}
+.chapter {
+  position: relative;
+}
+.chapter + .chapter {
+  margin-top: calc(var(--radius) * -1);
+}
+.chapter__card {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background:
+    radial-gradient(70% 60% at 88% 12%, rgba(255, 106, 43, 0.07), rgba(255, 106, 43, 0) 70%), var(--ink-2);
+  box-shadow: 0 -28px 60px -20px rgba(0, 0, 0, 0.7);
+}
+/* the title card and every second chapter after it, then the last one: marked by position in the page,
+   not by what they say */
+.chapter--alt .chapter__card {
+  background:
+    radial-gradient(70% 60% at 8% 96%, rgba(255, 106, 43, 0.07), rgba(255, 106, 43, 0) 70%), #141417;
+}
+.chapter--last .chapter__card {
+  background:
+    radial-gradient(70% 60% at 92% 90%, rgba(255, 106, 43, 0.08), rgba(255, 106, 43, 0) 70%), var(--ink-3);
+}
+.chapter__inner {
+  --gap: clamp(18px, 4.4vw, 44px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  padding: clamp(36px, 8vw, 88px) var(--gutter) calc(clamp(24px, 7vw, 80px) + var(--radius));
+  transform-origin: 50% 0;
+}
+
+.chapter--intro .chapter__inner {
+  gap: 14px;
+  align-content: center;
+  padding-top: calc(var(--head-h) + 24px);
+  padding-bottom: calc(clamp(18px, 5vw, 56px) + var(--radius));
+}
+/* Two lines on tall screens, each sized to fill the same measure: the page passes every line's width
+   in em (--w), so the lines end together whatever the title says. A very short line stops at 40vw. */
+.work__title {
+  --measure: min(61.55vw, calc(100vw - 2 * var(--gutter)));
+  width: max-content;
+  max-width: 100%;
+  font: 400 clamp(66px, 23vw, 300px) / 0.8 var(--font-d);
+  text-transform: uppercase;
+  transform-origin: 0 50%;
+}
+.work__title span {
+  display: block;
+  font-size: min(calc(var(--measure) / var(--w, 2.7)), 40vw);
+}
+.work__title span + span {
+  margin-top: 0.06em;
+}
+.work__intro {
+  max-width: 30em;
+  margin-top: 6px;
+  font-size: clamp(16.5px, 0.4vw + 15px, 24px);
+  line-height: 1.55;
+  color: var(--bone-2);
+}
+
+/* the platform in numbers: a strip of film, tilted, with one number in each frame */
+.count {
+  display: grid;
+  gap: 14px;
+  margin-top: clamp(16px, 3.6vw, 32px);
+}
+.count__title {
+  color: var(--bone);
+}
+.gate {
+  --tilt: -2deg;
+  margin: 0 calc((var(--gutter) + 4vw) * -1);
+  transform: rotate(var(--tilt));
+}
+/* Frames wrap and stretch to fill each row, so any count of numbers makes whole rows. On a phone the
+   first frame takes a row of its own with its label beside the number. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 32px calc(var(--gutter) + 4vw);
+  background-color: var(--ink-3);
+  background-image: var(--perf), var(--perf);
+  background-repeat: repeat-x;
+  background-position:
+    0 7px,
+    0 calc(100% - 7px);
+  background-size: auto 18px;
+  box-shadow:
+    inset 0 1px 0 var(--line-2),
+    inset 0 -1px 0 var(--line-2);
+}
+.frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 calc(50% - 4px);
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 9px;
+  min-width: 0;
+  min-height: clamp(112px, 29vw, 300px);
+  padding: clamp(13px, 2vw, 28px);
+  border: 1px solid rgba(239, 233, 221, 0.2);
+  border-radius: 6px;
+  background: var(--ink);
+}
+.frame:first-child {
+  flex-basis: 100%;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 0;
+}
+.frame::before {
+  content: '';
+  position: absolute;
+  right: clamp(13px, 2vw, 28px);
+  top: clamp(13px, 2vw, 28px);
+  width: 9px;
+  height: 10px;
+  background: var(--muted);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  opacity: 0.7;
+}
+.frame__n {
+  display: block;
+  font: 400 clamp(66px, 19vw, 190px) / 0.8 var(--font-d);
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* a number with an "about" sign: the sign in the display face, thickened to the weight of the digits, at
+   their mid-height (Figure.astro) */
+.fig {
+  display: flex;
+  align-items: center;
+}
+.fig__mark {
+  margin-right: 0.08em;
+  font-size: 0.62em;
+  line-height: 1;
+  -webkit-text-stroke: 0.05em currentColor;
+  transform: translate3d(0, 0.1em, 0);
+}
+.frame--hot .frame__n {
+  color: var(--hot);
+}
+.frame--hot::before {
+  background: var(--hot);
+  opacity: 1;
+}
+.frame__l {
+  max-width: 20em;
+  font: 500 13px/1.4 var(--font-t);
+  letter-spacing: 0.04em;
+  color: var(--bone-2);
+}
+
+.chapter__ghost {
+  position: absolute;
+  right: -0.03em;
+  top: 0.02em;
+  z-index: -1;
+  font: 400 clamp(220px, 62vw, 760px) / 0.8 var(--font-d);
+  color: rgba(239, 233, 221, 0.025);
+  -webkit-text-stroke: 1px rgba(239, 233, 221, 0.3);
+  pointer-events: none;
+  user-select: none;
+}
+.chapter__mark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.chapter__no {
+  font: 400 clamp(44px, 5vw, 64px) / 0.8 var(--font-d);
+  color: var(--hot);
+  font-variant-numeric: tabular-nums;
+}
+.chapter__tag {
+  padding-left: 14px;
+  border-left: 1px solid var(--line-2);
+  font: 500 var(--cap) / 1.4 var(--font-t);
+  letter-spacing: 0.2em;
+  color: var(--bone-2);
+}
+.chapter__cap {
+  margin-left: auto;
+  color: var(--bone);
+  white-space: nowrap;
+}
+.chapter__title {
+  max-width: min(11.5em, 92%);
+  font: 400 clamp(36px, 10vw, 76px) / 0.98 var(--font-d);
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  transform-origin: 0 100%;
+}
+.chapter__body {
+  max-width: 33em;
+  margin-top: clamp(12px, 2vw, 22px);
+  font-size: clamp(16px, 0.3vw + 14.6px, 22px);
+  line-height: 1.55;
+  color: var(--bone-2);
+}
+
+/* The slate: a clapperboard that carries the facts. --open is how far its stick opens before it snaps
+   shut and --sin the sine of that angle: the rise of the stick's free end is the slate's width times it. */
+.slate {
+  --open: -9deg;
+  --sin: 0.1564;
+  position: relative;
+  margin-top: 46px;
+  border: 1px solid var(--line-2);
+  border-radius: 0 0 14px 14px;
+  background:
+    linear-gradient(180deg, rgba(239, 233, 221, 0.05), rgba(239, 233, 221, 0) 34%),
+    linear-gradient(180deg, #15151a 0%, #0c0c0e 100%);
+}
+.slate__sticks {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: 100%;
+  height: 46px;
+}
+.slate__stick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 21px;
+  border: 1px solid rgba(239, 233, 221, 0.55);
+  border-radius: 3px;
+  background: repeating-linear-gradient(-58deg, var(--bone) 0 19px, var(--ink) 19px 38px);
+}
+.slate__stick--base {
+  bottom: 0;
+}
+.slate__stick--top {
+  bottom: 23px;
+  transform-origin: 11px 100%;
+  transform: rotate(calc((1 - var(--snap, 1)) * var(--open)));
+}
+.slate__sticks::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  bottom: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--hot);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+/* The page says how many columns the facts take (--cols) and how wide the widest number is, in em
+   (--fw). Every fact draws the lines above it and to its left; shifted by their own width, the lines
+   on the outside fall under the clip, so any count of facts makes a tidy grid. */
+.slate__facts {
+  --pad: clamp(11px, 1.6vw, 20px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  overflow: hidden;
+  overflow: clip;
+  border-bottom: 1px solid var(--line);
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: -1px 0 0 -1px;
+  padding: clamp(13px, 2vw, 22px) var(--pad) clamp(14px, 2vw, 24px);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.fact dt {
+  --num: clamp(56px, 16vw, 124px);
+  font: 400 var(--num) / 0.8 var(--font-d);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* the row of facts is a size container, so a numeral is never larger than fits its column */
+@supports (width: 1cqw) {
+  .slate__facts {
+    container-type: inline-size;
+  }
+  .fact dt {
+    font-size: min(var(--num), calc((100cqw / var(--cols, 3) - 2 * var(--pad)) / var(--fw, 1.3)));
+  }
+}
+.fact dd {
+  font: 400 13px/1.38 var(--font-t);
+  text-wrap: balance;
+  color: var(--muted);
+}
+.slate__stack {
+  --sep: 1.9em;
+  --pad: clamp(11px, 1.6vw, 20px);
+  gap: 4px 0;
+  padding: 12px var(--pad);
+  font: 500 var(--cap) / 1.5 var(--font-t);
+  letter-spacing: 0.1em;
+  color: var(--bone-2);
+}
+
+/* the engineering around them */
+.more {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--radius) * -1);
+  padding: clamp(22px, 4.4vw, 56px) var(--gutter) calc(clamp(30px, 5vw, 60px) + var(--radius));
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--ink-1);
+  box-shadow: 0 -28px 60px -20px rgba(0, 0, 0, 0.7);
+}
+.more__list {
+  display: grid;
+  column-gap: clamp(32px, 5vw, 88px);
+}
+.more__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr);
+  gap: 7px 0;
+  /* a row stretched to its neighbour's height keeps its body under its title */
+  align-content: start;
+  align-items: baseline;
+  padding: clamp(14px, 2vw, 24px) 0;
+  border-top: 1px solid var(--line);
+}
+.more__no {
+  font: 400 clamp(26px, 2.4vw, 40px) / 0.95 var(--font-d);
+  color: var(--hot);
+  font-variant-numeric: tabular-nums;
+}
+.more__title {
+  font: 400 clamp(27px, 3vw, 52px) / 0.95 var(--font-d);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  transition: transform 0.45s var(--ease);
+}
+.more__body {
+  grid-column: 1 / -1;
+  max-width: 38em;
+  font-size: clamp(16px, 0.3vw + 14.6px, 21px);
+  line-height: 1.52;
+  color: var(--bone-2);
+}
+.more__row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 100%;
+  height: 1px;
+  background: var(--hot);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.6s var(--ease);
+}
+@media (hover: hover) {
+  .more__row:hover .more__title {
+    transform: translate3d(10px, 0, 0);
+  }
+  .more__row:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* ================================================================ experience */
+
+.credits {
+  z-index: 5;
+  margin-top: calc(var(--radius) * -1);
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--ink);
+}
+.credits__head {
+  display: grid;
+  gap: 12px;
+  padding: calc(var(--head-h) + 24px) var(--gutter) clamp(4px, 1.2vh, 14px);
+}
+.credits__title {
+  --grow: 0.94;
+  --fit: calc(var(--avail) / var(--w, 3.4));
+  width: max-content;
+  max-width: 100%;
+  font: 400 min(clamp(84px, 26vw, 330px), var(--fit)) / 0.8 var(--font-d);
+  text-transform: uppercase;
+  transform-origin: 0 60%;
+}
+.credits__intro {
+  max-width: 30em;
+  font-size: clamp(16.5px, 0.4vw + 15px, 24px);
+  color: var(--bone-2);
+  text-wrap: balance;
+}
+
+.credit {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(20px, 3vh, 34px) var(--gutter);
+}
+.credit + .credit {
+  border-top: 1px solid var(--line);
+}
+.credit__body {
+  display: grid;
+  gap: 12px;
+}
+.credit__who {
+  display: grid;
+  gap: 7px;
+}
+.credit__dates {
+  display: flex;
+  align-items: center;
+  font: 500 var(--cap) / 1.4 var(--font-t);
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.credit__role {
+  font: 400 clamp(34px, 4.4vw, 64px) / 0.92 var(--font-d);
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.credit__org {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  font-size: clamp(16px, 0.25vw + 15px, 21px);
+  line-height: 1.45;
+}
+.credit__org strong,
+.credit__link {
+  font-weight: 600;
+  color: var(--bone);
+}
+/* the employer's site: a full-height tap target that does not push the lines apart */
+.credit__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -11px 0;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 106, 43, 0.7);
+  text-underline-offset: 0.22em;
+}
+.credit__link:focus-visible {
+  outline-offset: -7px;
+}
+.credit__link .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--hot);
+  transition: transform 0.3s var(--ease);
+}
+.credit__link:hover .icon {
+  transform: translate3d(2px, -2px, 0);
+}
+.credit__about {
+  color: var(--muted);
+}
+.credit__what {
+  display: grid;
+  gap: 10px;
+}
+.credit__sum {
+  max-width: 38em;
+  font-size: clamp(16px, 0.3vw + 14.8px, 21px);
+  line-height: 1.5;
+  color: var(--bone);
+}
+.credit__points {
+  display: grid;
+  gap: 6px;
+  max-width: 40em;
+  font-size: clamp(15px, 0.3vw + 13.8px, 20px);
+  line-height: 1.46;
+  color: var(--bone-2);
+}
+.credit__points li {
+  position: relative;
+  padding-left: 1.45em;
+}
+.credit__points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.73em - 1px);
+  width: 0.8em;
+  height: 2px;
+  background: var(--hot);
+}
+.credit__stack {
+  --sep: 1.3em;
+  gap: 2px 0;
+  margin-top: 2px;
+  font: 500 var(--cap) / 1.5 var(--font-t);
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+/* the year passes behind each role title, tone on tone */
+.credit__year {
+  position: absolute;
+  right: var(--gutter);
+  top: clamp(6px, 1.6vh, 18px);
+  z-index: -1;
+  font: 400 min(34vh, 40vw) / 0.8 var(--font-d);
+  letter-spacing: 0.01em;
+  color: rgba(239, 233, 221, 0.05);
+  pointer-events: none;
+  user-select: none;
+}
+.credit--now .credit__year {
+  color: rgba(255, 106, 43, 0.14);
+}
+.credit--now .credit__dates {
+  color: var(--hot);
+}
+.credit--now .credit__role {
+  font-size: clamp(38px, 5.2vw, 76px);
+}
+
+/* the last cards of the roll: education and languages */
+.school {
+  display: grid;
+  gap: clamp(20px, 4vw, 40px);
+  padding: clamp(20px, 3vh, 34px) var(--gutter) calc(clamp(24px, 5vh, 56px) + var(--radius));
+  border-top: 1px solid var(--line);
+}
+.school__col {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.school__title {
+  color: var(--bone);
+}
+.school__list {
+  display: grid;
+  gap: 12px;
+}
+.school__list li {
+  display: grid;
+  gap: 4px;
+}
+.school__award {
+  font: 400 clamp(24px, 2.2vw, 36px) / 1 var(--font-d);
+  letter-spacing: 0.012em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.school__where {
+  --sep: 1.2em;
+  font-size: clamp(15px, 0.2vw + 14.2px, 18px);
+  line-height: 1.45;
+  color: var(--bone-2);
+}
+
+/* ================================================================ skills */
+
+.skills {
+  z-index: 6;
+  margin-top: calc(var(--radius) * -1);
+  padding: calc(var(--head-h) + 24px) var(--gutter) calc(clamp(24px, 5vh, 56px) + var(--radius));
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--ink-1);
+}
+.skills__head {
+  display: grid;
+  gap: 8px;
+  margin-bottom: clamp(14px, 2.4vh, 26px);
+}
+.skills__title {
+  --fit: calc(var(--avail) / (var(--w, 2) * 1.1));
+  width: max-content;
+  max-width: 100%;
+  font: 400 min(clamp(92px, 32vw, 360px), var(--fit)) / 0.8 var(--font-d);
+  text-transform: uppercase;
+  transform-origin: 0 60%;
+}
+.crew {
+  display: grid;
+}
+.crew__row {
+  display: grid;
+  gap: 6px;
+  padding: clamp(10px, 1.4vh, 16px) 0;
+  border-top: 1px solid var(--line);
+}
+.crew__label {
+  display: grid;
+  gap: 3px;
+}
+.crew__note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.crew__items {
+  --sep: 0.78em;
+  gap: 1px 0;
+  font: 400 clamp(23px, 2.35vw, 42px) / 1.13 var(--font-d);
+  letter-spacing: 0.012em;
+}
+
+/* ================================================================ work with me */
+
+.services {
+  z-index: 7;
+  margin-top: calc(var(--radius) * -1);
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--ink-2);
+}
+.services__inner {
+  display: grid;
+  gap: clamp(22px, 5vw, 40px);
+  padding: calc(var(--head-h) + 24px) var(--gutter) calc(clamp(30px, 8vw, 80px) + var(--radius));
+}
+.services__head {
+  display: grid;
+  gap: 8px;
+}
+.services__intro {
+  max-width: 30em;
+  margin-top: clamp(6px, 1.6vw, 12px);
+  font-size: clamp(16.5px, 0.4vw + 15px, 24px);
+  line-height: 1.5;
+  color: var(--bone-2);
+  text-wrap: pretty;
+}
+
+/* Each offer is a ticket in two parts: what I can be brought in to do, and a tear-off stub with the
+   proof. The two parts are separate panels whose rounded corners meet, which makes the notch. */
+.tickets {
+  display: grid;
+  gap: clamp(8px, 1vw, 12px);
+}
+.ticket {
+  display: grid;
+}
+.ticket__main {
+  --nw: clamp(34px, 3.3vw, 58px);
+  display: grid;
+  grid-template-columns: var(--nw) minmax(0, 1fr);
+  align-content: start;
+  align-items: baseline;
+  gap: 7px 0;
+  padding: 15px 16px 17px;
+  border-radius: 14px 14px 9px 9px;
+  background: linear-gradient(180deg, #1e1e23 0%, #18181c 100%);
+  box-shadow: inset 0 1px 0 rgba(239, 233, 221, 0.14);
+}
+.ticket__no {
+  font: 400 clamp(27px, 2.5vw, 44px) / 0.95 var(--font-d);
+  color: var(--hot);
+  font-variant-numeric: tabular-nums;
+}
+.ticket__title {
+  font: 400 clamp(27px, 2.5vw, 44px) / 0.95 var(--font-d);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.ticket__body {
+  grid-column: 1 / -1;
+  font-size: clamp(15.5px, 0.2vw + 14.4px, 18px);
+  line-height: 1.46;
+  color: var(--bone-2);
+  text-wrap: pretty;
+}
+.ticket__stub {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 16px 15px;
+  border-radius: 9px 9px 14px 14px;
+  background: linear-gradient(180deg, #211a17 0%, #1b1614 100%);
+  font-size: clamp(14.5px, 0.2vw + 13.8px, 17px);
+  line-height: 1.45;
+  color: var(--bone);
+  transform-origin: 0 0;
+  transition: transform 0.45s var(--ease);
+}
+/* the perforation between the ticket and its stub */
+.ticket__stub::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: -1px;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(239, 233, 221, 0.34) 0 5px,
+    rgba(239, 233, 221, 0) 5px 10px
+  );
+}
+.ticket__stub .icon {
+  width: 17px;
+  height: 17px;
+  margin-top: 0.16em;
+  color: var(--hot);
+}
+/* the stub starts to tear away under the pointer */
+@media (hover: hover) {
+  .ticket:hover .ticket__stub {
+    transform: translate3d(0, 5px, 0) rotate(-0.5deg);
+  }
+}
+
+.services__more {
+  display: grid;
+  gap: clamp(24px, 5vw, 44px);
+  margin-top: clamp(4px, 1vw, 12px);
+}
+.services__col {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.services__label {
+  color: var(--bone);
+}
+.projects {
+  display: grid;
+  gap: 14px clamp(24px, 3vw, 56px);
+}
+.projects li {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.projects__title {
+  font: 400 clamp(24px, 2.2vw, 36px) / 1 var(--font-d);
+  letter-spacing: 0.012em;
+  text-wrap: balance;
+}
+.projects__body {
+  max-width: 34em;
+  font-size: clamp(15px, 0.2vw + 14.4px, 18px);
+  line-height: 1.46;
+  color: var(--bone-2);
+}
+.working {
+  display: grid;
+  gap: 8px;
+  max-width: 40em;
+  font-size: clamp(15.5px, 0.3vw + 14.2px, 20px);
+  line-height: 1.46;
+  color: var(--bone-2);
+}
+.working li {
+  position: relative;
+  padding-left: 1.45em;
+}
+.working li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.73em - 1px);
+  width: 0.8em;
+  height: 2px;
+  background: var(--hot);
+}
+.services__go {
+  margin-top: 8px;
+}
+
+/* ================================================================ contact */
+
+.contact {
+  z-index: 8;
+  margin-top: calc(var(--radius) * -1);
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--ink);
+}
+.contact__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--vh) - 86px);
+  padding: calc(var(--head-h) + 16px) var(--gutter) 28px;
+  overflow: hidden;
+  overflow: clip;
+  text-align: center;
+  background: radial-gradient(80% 60% at 50% 40%, #17100c 0%, rgba(10, 10, 11, 0) 64%), var(--ink);
+  /* --n is the width of the big line in em, as the page measured it: the line fills the measure with a
+     little to spare. The two lines slide in from either side (--qx, --bx), never from past the edge. */
+  --S2: clamp(220px, calc(var(--vh) * 0.4), 84vw);
+  --fq: min(12.4vw, calc(var(--vh) * 0.07));
+  --f2: min(28vw, calc(var(--vh) * 0.18), calc((100vw - 2 * var(--gutter)) / (var(--n, 3.1) * 1.066)));
+  --qx: max(-5vw, calc(10px - var(--gutter)));
+  --bx: min(4vw, max(0px, calc((100vw - var(--n, 3.1) * var(--f2)) / 2 - 8px)));
+  --ring: calc(var(--S2) * 1.3);
+  --glow: calc(var(--S2) * 2.1);
+}
+.contact__rig {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--S2);
+  height: var(--S2);
+  transform-origin: 50% 69%;
+  transform: translate3d(calc(var(--mx, 0) * 12px), calc(var(--my, 0) * 8px), 0)
+    scale(calc(0.84 + var(--q, 1) * 0.16));
+}
+/* A soft shadow over the lit skin of the neck, where the closing title crosses it: the orange letters
+   keep 3:1 against the picture there. It fades out before the edges, so no box shows on the set. */
+.contact__rig::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 58% 4% -14%;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgba(10, 10, 11, 0.74) 0%,
+    rgba(10, 10, 11, 0.7) 46%,
+    rgba(10, 10, 11, 0) 100%
+  );
+  pointer-events: none;
+}
+.contact__set {
+  left: 48%;
+  top: 45%;
+  z-index: -1;
+}
+.contact__title {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(var(--S2) * -0.31 + 4px);
+  font-family: var(--font-d);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+.contact__q {
+  display: block;
+  max-width: 11em;
+  margin: 0 auto;
+  font-size: var(--fq);
+  line-height: 0.86;
+  text-wrap: balance;
+  transform: translate3d(calc((1 - var(--q, 1)) * var(--qx, -5vw)), 0, 0);
+  text-shadow: 0 0.03em 0.2em rgba(0, 0, 0, 0.55);
+}
+.contact__big {
+  display: block;
+  margin-top: 0.05em;
+  font-size: var(--f2);
+  line-height: 0.8;
+  color: var(--hot);
+  white-space: nowrap;
+  transform: translate3d(calc((1 - var(--q, 1)) * var(--bx, 4vw)), 0, 0);
+}
+/* a long closing line with no lead-in wraps on tall screens instead of shrinking to one line */
+.contact__big--long {
+  --bx: min(4vw, calc(var(--gutter) - 10px));
+  font-size: min(20vw, calc(var(--vh) * 0.13));
+  line-height: 0.84;
+  white-space: normal;
+  text-wrap: balance;
+}
+/* two ways in: for an employer and for a client. Either can be missing. */
+.ways {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: clamp(14px, 3.4vw, 28px);
+  width: 100%;
+  max-width: 46em;
+  margin-top: 18px;
+}
+.way {
+  text-shadow:
+    0 0 3px var(--ink),
+    0 0 14px var(--ink);
+}
+.way__title {
+  font: 400 clamp(30px, 7.6vw, 46px) / 0.92 var(--font-d);
+  letter-spacing: 0.006em;
+  text-transform: uppercase;
+}
+.way__body {
+  max-width: 30em;
+  margin: 6px auto 0;
+  font-size: clamp(16px, 0.3vw + 14.8px, 21px);
+  line-height: 1.5;
+  color: var(--bone-2);
+  text-wrap: pretty;
+}
+.contact__where {
+  position: relative;
+  z-index: 2;
+  margin-top: 14px;
+  font: 500 var(--cap) / 1.4 var(--font-t);
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.contact__actions {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 20px;
+}
+.contact__actions .btn {
+  display: flex;
+  padding: 0 14px;
+}
+
+.foot {
+  position: relative;
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  /* on tall screens the poster above is one screen less this height, so the two end the page together */
+  min-height: 86px;
+  padding: 10px calc(var(--gutter) - 10px) calc(12px + env(safe-area-inset-bottom, 0px)) var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--ink);
+  font: 500 var(--cap) / 1.4 var(--font-t);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.foot__links {
+  display: flex;
+}
+.foot__links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--bone-2);
+}
+.foot__links a::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  height: 1px;
+  background: var(--hot);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.4s var(--ease);
+}
+.foot__links a:hover {
+  color: var(--bone);
+}
+.foot__links a:hover::after {
+  transform: scaleX(1);
+  transform-origin: 0 50%;
+}
+
+/* ================================================================ small phones */
+
+@media (max-width: 419.98px) {
+  .chapter__cap {
+    display: none;
+  }
+}
+@media (max-width: 359.98px) {
+  /* the name a size smaller, and the two buttons' labels with a little more room */
+  .hero__stage {
+    --name-fs: 16px;
+    --btn-fs: 14px;
+    --btn-gap: 6px;
+  }
+  .cta__btns .btn {
+    padding: 0 12px;
+    gap: var(--btn-gap);
+    font-size: var(--btn-fs);
+  }
+  .cta__meta {
+    letter-spacing: 0;
+  }
+  .chapter__tag {
+    letter-spacing: 0.08em;
+  }
+  /* numbers side by side leave no room for their labels: one to a row */
+  .readout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .readout__item {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .readout dt {
+    min-width: 2.1em;
+  }
+}
+
+/* ================================================================ phones: shorter joins */
+
+/* A phone shows a small part of what a desktop does, so the page is many screens long there. Every
+   word stays; what gives is some of the air where one scene meets the next and inside the rows. A
+   scene still lands with its first line clear of the header. */
+@media (max-width: 559.98px) {
+  .about__inner,
+  .ai__inner,
+  .services__inner {
+    padding-top: calc(var(--head-h) + 8px);
+    padding-bottom: calc(16px + var(--radius));
+  }
+  .chapter--intro .chapter__inner,
+  .credits__head,
+  .skills {
+    padding-top: calc(var(--head-h) + 8px);
+  }
+  .skills,
+  .school,
+  .more {
+    padding-bottom: calc(16px + var(--radius));
+  }
+  .tape {
+    padding-bottom: calc(18px + var(--radius));
+  }
+  /* (a chapter keeps the room its slate needs while the clapper stick is open) */
+  .chapter__inner {
+    padding-bottom: calc(18px + var(--radius));
+  }
+  /* running text a little closer set */
+  .lede,
+  .about__p {
+    line-height: 1.52;
+  }
+  .chapter__body {
+    line-height: 1.5;
+  }
+  .credit {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+  .rule {
+    padding-top: 12px;
+    padding-bottom: 13px;
+  }
+  .rule__body,
+  .more__body {
+    font-size: 15.5px;
+    line-height: 1.48;
+  }
+  .more__row {
+    padding: 12px 0;
+  }
+  .ticket__main {
+    padding: 12px 16px 13px;
+  }
+  .ticket__stub {
+    padding: 10px 16px 12px;
+  }
+  .contact__stage {
+    padding-top: calc(var(--head-h) + 8px);
+  }
+}
+
+/* ================================================================ between phone and wide */
+
+@media (min-width: 560px) {
+  .frame::before {
+    right: auto;
+    left: clamp(13px, 2vw, 28px);
+  }
+  .frame__l {
+    letter-spacing: 0.08em;
+  }
+  .strip {
+    gap: 12px;
+  }
+  /* (the extra room at the top is for the frame's mark, which sits above the number from here up) */
+  .frame,
+  .frame:first-child {
+    flex: 1 1 calc(33.333% - 8px);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 9px;
+    min-height: clamp(150px, 24vw, 340px);
+    padding-top: calc(clamp(13px, 2vw, 28px) + 16px);
+  }
+  .frame--wide,
+  .frame--wide:first-child {
+    flex-basis: calc(50% - 6px);
+  }
+  .frame__n {
+    font-size: clamp(84px, 15vw, 230px);
+  }
+  /* a wider slate has a longer stick: it opens less, so its free end rises about as far as on a phone */
+  .slate {
+    --open: -5deg;
+    --sin: 0.0872;
+  }
+  .more__body,
+  .rule__body,
+  .ticket__body {
+    grid-column: 2;
+  }
+  .ways:not(.ways--one),
+  .projects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .contact__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: none;
+  }
+  .contact__actions .btn {
+    padding: 0 22px;
+  }
+  .school {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+@media (min-width: 620px) {
+  .rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* two columns of rules above three numbers: the read-out drops its dividers, so no two lines clash */
+  .readout {
+    grid-template-columns: repeat(var(--cols-w, 3), minmax(0, 1fr));
+  }
+  .readout__item {
+    border-color: transparent;
+  }
+}
+/* the rows after the cases go two to a row; the ticket turns on its side: the stub tears off to the right */
+@media (min-width: 700px) {
+  .more__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ticket {
+    grid-template-columns: minmax(0, 1fr) 33%;
+  }
+  .ticket__main {
+    padding: clamp(15px, 1.3vw, 20px) clamp(18px, 2vw, 30px) clamp(16px, 1.4vw, 22px);
+    border-radius: 14px 9px 9px 14px;
+  }
+  .ticket__stub {
+    padding: clamp(15px, 1.3vw, 20px) clamp(16px, 1.8vw, 28px);
+    border-radius: 9px 14px 14px 9px;
+  }
+  .ticket__stub::before {
+    left: -1px;
+    right: auto;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    height: auto;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(239, 233, 221, 0.34) 0 5px,
+      rgba(239, 233, 221, 0) 5px 10px
+    );
+  }
+}
+@media (min-width: 700px) and (hover: hover) {
+  .ticket:hover .ticket__stub {
+    transform: translate3d(7px, 0, 0) rotate(1deg);
+  }
+}
+/* room for the frame's three columns, and for a ticket to read across in one line */
+@media (min-width: 1180px) {
+  .rules {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .readout__item {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: clamp(14px, 1.3vw, 26px);
+    border-color: var(--line);
+  }
+  .readout dt {
+    font-size: clamp(84px, min(7.2vw, 13vh), 190px);
+  }
+  .readout dd {
+    padding-bottom: 2px;
+    font-size: clamp(13px, 0.25vw + 10.4px, 17px);
+  }
+  .ticket__main {
+    grid-template-columns: var(--nw) minmax(0, 0.72fr) minmax(0, 1fr);
+  }
+  .ticket__body {
+    grid-column: 3;
+    padding-left: clamp(20px, 2.2vw, 44px);
+  }
+}
+
+/* ================================================================ wide screens */
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --head-h: 88px;
+  }
+
+  .head {
+    gap: clamp(2px, 1vw, 16px);
+    padding-right: var(--gutter);
+  }
+  /* If the navigation needs the room, the name is the part that shortens (with an ellipsis), down to
+     nine letters or so (--nf is the name's width in em, nine at most). Where even that does not fit,
+     the page has moved the navigation into the menu (see the header rules in index.astro). */
+  .brand {
+    flex: 0 1 auto;
+    min-width: calc(54px + var(--nf, 9) * 20px);
+  }
+  .brand__text {
+    position: static;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+  .brand__name,
+  .brand__role {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav {
+    flex: none;
+  }
+  .nav ul {
+    gap: clamp(0px, 0.9vw, 16px);
+  }
+  .nav a {
+    padding: 0 10px;
+    letter-spacing: 0.12em;
+  }
+  .nav a::after {
+    left: 10px;
+    right: 10px;
+  }
+  .btn {
+    min-height: 56px;
+    padding: 0 28px;
+  }
+  .btn.head__cv {
+    min-height: 46px;
+    margin: 0 0 0 clamp(4px, 1vw, 16px);
+    padding: 0 20px;
+    font-size: 14px;
+  }
+
+  .hero__stage {
+    /* the bottom row: its height, how far it sits from the bottom edge, and the gap above it */
+    --cta-h: 56px;
+    --cta-b: 56px;
+    --cta-gap: 56px;
+    /* the width kept free at the right of that row for the place (--pt) and the cue */
+    --hud-w: calc(var(--pt, 14.5) * var(--cap) + 25px);
+    /* Every line at full width. The title is as large as the height allows, and no larger than lets
+       its widest line (--ww) and the portrait beside it (2.46 of the title size, from --ta) fit. */
+    --fs: min(
+      17.5vw,
+      calc((var(--H) - var(--head-h) - 14px - var(--cta-gap) - var(--cta-h) - var(--cta-b)) / 2.54),
+      calc((100vw - 2 * var(--gutter) - 2px) / var(--ww, 3.91)),
+      calc((100vw - 2 * var(--gutter)) / (var(--ta, 2.6) + 2.46))
+    );
+    --S: min(calc(2.46 * var(--fs)), 1024px);
+    --x0: var(--gutter);
+    --shift: clamp(
+      0px,
+      calc((100vw - 2 * var(--gutter) - (var(--ta, 2.6) + 2.81) * var(--fs)) * 0.5),
+      calc(0.9 * var(--fs))
+    );
+    --y0: calc(
+      var(--head-h) + 0.135 * var(--fs) +
+        max(
+          14px,
+          calc(
+            (var(--H) - var(--head-h) - var(--cta-gap) - var(--cta-h) - var(--cta-b) - 2.54 * var(--fs)) / 2
+          )
+        )
+    );
+    --ax: calc(var(--x0) + var(--ta, 2.6) * var(--fs) + var(--shift));
+    --ay: calc(var(--y0) - 0.135 * var(--fs));
+    --ring: calc(var(--S) * 1.18);
+    --glow: calc(var(--S) * 1.9);
+  }
+  .hero__screen {
+    background:
+      radial-gradient(60% 80% at 70% 42%, #17100c 0%, rgba(10, 10, 11, 0) 66%),
+      radial-gradient(46% 50% at 0% 100%, rgba(255, 106, 43, 0.07), rgba(255, 106, 43, 0) 70%), var(--ink);
+  }
+  .bill {
+    display: none;
+  }
+  .title__line {
+    font-stretch: var(--so, 100%);
+    font-family: var(--font-d);
+  }
+  .title__line--3 {
+    margin-top: 0;
+  }
+  .rig {
+    filter: drop-shadow(-18px 26px 34px rgba(0, 0, 0, 0.55));
+  }
+
+  .cta {
+    left: var(--x0);
+    right: calc(var(--gutter) + var(--hud-w) + 24px);
+    bottom: var(--cta-b);
+    flex-direction: row;
+    align-items: center;
+    gap: 26px;
+  }
+  .cta__btns {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .cta__btns .btn {
+    flex: none;
+  }
+  .cta__meta {
+    order: 1;
+    flex: 1 1 0;
+    align-content: center;
+    min-width: 0;
+    min-height: 0;
+    letter-spacing: 0.04em;
+  }
+  .cta__roles {
+    display: flex;
+    font-size: calc(var(--cap) + 1.5px);
+    letter-spacing: 0.04em;
+    color: var(--bone);
+  }
+  .hud {
+    inset: auto var(--gutter) var(--cta-b) auto;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: var(--cta-h);
+  }
+  .place {
+    position: static;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .hud__cue {
+    display: inline-flex;
+  }
+  .hud__cue i {
+    height: calc(var(--cta-h) - 8px);
+  }
+
+  .intro {
+    padding: clamp(64px, 9vh, 120px) var(--x0, var(--gutter)) clamp(28px, 4.4vh, 56px);
+  }
+  .statement {
+    font-size: clamp(40px, min(5.9vw, 9.4vh, calc(144vw / (var(--sn, 60) * 0.31))), 150px);
+  }
+
+  /* without the motion kit the numbers are a still strip: three frames to a row (a third of the width,
+     less each frame's share of the two gaps), and no taller than their numerals need */
+  .strip {
+    gap: 14px;
+  }
+  .frame,
+  .frame:first-child {
+    flex-basis: calc(33.333% - 10px);
+    min-height: clamp(150px, 17vw, 260px);
+  }
+  .frame--wide,
+  .frame--wide:first-child {
+    flex-basis: calc(50% - 7px);
+  }
+
+  .about__inner {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    column-gap: clamp(40px, 6vw, 120px);
+    align-items: end;
+    padding-bottom: calc(clamp(40px, 7vh, 96px) + var(--radius));
+  }
+  /* (the title has half the width here, less the gap between the columns) */
+  .about__title {
+    --fit: calc((var(--avail) - clamp(40px, 6vw, 120px)) / 2 / (var(--w, 2) * 1.1));
+    font-size: min(16vw, 32vh, var(--fit));
+  }
+  .does {
+    gap: 14px;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .does__list li {
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding: 0.19em 0;
+    font-size: clamp(27px, min(2.42vw, 4.5vh), 64px);
+    border-top: 1px solid var(--line);
+  }
+  .does__list li:first-child {
+    border-top: 0;
+  }
+  .does__no {
+    font-size: var(--cap);
+  }
+  .leader {
+    right: -9%;
+    top: 46%;
+    width: min(40vw, 74vh);
+  }
+  .leader__count span {
+    font-size: min(18.5vw, 34vh);
+  }
+
+  /* reading scenes: the title runs on one line */
+  .big {
+    font-size: min(17.5vw, 30vh, calc(var(--avail) / (var(--n, 5) * 1.12)));
+  }
+  .big__line,
+  .big__line + .big__line {
+    display: inline;
+    margin: 0;
+  }
+  .ai__inner {
+    padding-bottom: calc(clamp(36px, 6vh, 80px) + var(--radius));
+  }
+  .ai__intro {
+    max-width: 46em;
+  }
+  /* the client scene opens with its title and its introduction on one line */
+  .services__inner {
+    padding-bottom: calc(clamp(36px, 6vh, 80px) + var(--radius));
+  }
+  .services__head {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: clamp(32px, 5vw, 96px);
+    align-items: end;
+  }
+  .services__head .scene-cap {
+    grid-column: 1 / -1;
+  }
+  .services .big {
+    font-size: min(13vw, 24vh, calc(var(--avail) * 0.6 / (var(--n, 4.4) * 1.12)));
+  }
+  .services__intro {
+    max-width: 26em;
+    margin: 0 0 0.3em;
+  }
+  .services__more {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(36px, 5vw, 96px);
+  }
+
+  .chapter__inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    column-gap: clamp(36px, 6vw, 112px);
+    align-items: end;
+  }
+  .chapter--intro .chapter__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* one line, and never longer than the screen (--w on the title is its whole width in em) */
+  .work__title {
+    font-size: min(18.4vw, 42vh, calc((100vw - 2 * var(--gutter)) / var(--w, 4.5)));
+  }
+  .work__title span,
+  .work__title span + span {
+    display: inline;
+    margin: 0;
+    font-size: 1em;
+  }
+  .work__intro {
+    max-width: 46em;
+  }
+  .chapter__mark {
+    grid-column: 1 / -1;
+    align-self: start;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .chapter__ghost {
+    top: auto;
+    right: -0.02em;
+    bottom: 0.03em;
+    font-size: min(86vh, 54vw);
+  }
+  .chapter__title {
+    max-width: 11.5em;
+    font-size: clamp(44px, min(6.9vw, 12.4vh), 190px);
+  }
+  /* beside the text, not under it, the stick has room to open wide */
+  .slate {
+    --open: -13deg;
+    transform: perspective(1400px) rotateY(calc(-7deg + var(--mx, 0) * -7deg))
+      rotateX(calc(2deg + var(--my, 0) * 5deg));
+    transform-origin: 50% 50%;
+    box-shadow: 40px 50px 80px -30px rgba(0, 0, 0, 0.8);
+  }
+  .fact dt {
+    --num: clamp(64px, min(9.3vw, 16.5vh), 240px);
+  }
+  .fact dd {
+    font-size: clamp(13px, 0.25vw + 10.4px, 17px);
+  }
+
+  .credits__head {
+    justify-items: center;
+    text-align: center;
+  }
+  .credits__title {
+    --grow: 1.1;
+    --fit: calc(var(--avail) / (var(--w, 3.4) * 1.1));
+    transform-origin: 50% 60%;
+  }
+  .credits__title,
+  .skills__title {
+    font-size: min(17.5vw, 35vh, var(--fit));
+  }
+  /* (beside the scene counter, in the wider of the two columns) */
+  .skills__title {
+    --fit: calc((var(--avail) - clamp(24px, 3.4vw, 56px)) * 0.75 / (var(--w, 2) * 1.1));
+  }
+  .credit__body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(36px, 5vw, 96px);
+    align-items: start;
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+  .credit__who {
+    justify-items: end;
+    text-align: right;
+  }
+  .credit__org {
+    justify-content: flex-end;
+  }
+  .credit__stack {
+    --sep: 1.5em;
+    letter-spacing: 0.08em;
+  }
+  .credit__year {
+    right: auto;
+    left: var(--gutter);
+    top: 50%;
+    margin-top: -0.4em;
+    font-size: min(30vh, 22vw);
+  }
+  .school {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(36px, 5vw, 96px);
+    max-width: calc(1680px + 2 * var(--gutter));
+    margin: 0 auto;
+  }
+  .school__col:first-child {
+    justify-items: end;
+    text-align: right;
+  }
+  .school__col:first-child .school__list li {
+    justify-items: end;
+  }
+  /* a line under an award that wraps keeps to the right edge as well: here the separator follows each
+     item, and the list is shifted right by its width and clipped there (the mirror image of .seps) */
+  .school__col:first-child .school__where {
+    justify-content: flex-end;
+    margin-right: calc(var(--sep) * -1);
+    margin-left: 0;
+    clip-path: inset(-0.3em var(--sep) -0.3em -2px);
+  }
+  .school__col:first-child .school__where > ::before {
+    content: none;
+  }
+  .school__col:first-child .school__where > ::after {
+    content: '·';
+    flex: none;
+    width: var(--sep);
+    color: var(--hot);
+    text-align: center;
+  }
+
+  .skills__head,
+  .crew__row {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    gap: clamp(24px, 3.4vw, 56px);
+    align-items: baseline;
+  }
+  .skills__head .scene-cap,
+  .crew__label {
+    justify-self: end;
+    justify-items: end;
+    text-align: right;
+  }
+  .crew__items {
+    --sep: 1.1em;
+  }
+
+  /* The poster. The portrait takes what the lines under it leave: a share of the height for the
+     title (less when it has a lead-in), 302px for the paddings, the place and the buttons, and room
+     below the title when there is only one way in. */
+  .contact__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    column-gap: calc(var(--S2) * 0.19);
+    min-height: var(--vh);
+    padding-bottom: 92px;
+    --S2: clamp(
+      240px,
+      calc((var(--vh) * (0.828 - 0.074 * var(--lead, 0)) - 302px - 150px * var(--one, 0)) / 0.69),
+      56vh
+    );
+    /* both lines run on one line here, sized from their own width (--ln is the lead-in's, in em), and
+       each slides in by no more than the room it has beside it */
+    --fq: min(calc(var(--vh) * 0.086), 7.6vw, calc((100vw - 2 * var(--gutter)) / (var(--ln, 1) * 1.03)));
+    --f2: min(calc(var(--vh) * 0.215), 28vw, calc((100vw - 2 * var(--gutter)) / (var(--n, 3.1) * 1.066)));
+    --qx: calc(-1 * min(12vw, max(0px, calc((100vw - var(--ln, 1) * var(--fq)) / 2 - 8px))));
+    --bx: min(14vw, max(0px, calc((100vw - var(--n, 3.1) * var(--f2)) / 2 - 8px)));
+  }
+  .contact__rig {
+    grid-area: 1 / 2;
+    align-self: end;
+  }
+  .contact__title {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  /* The two ways stand on either side of the portrait, in a row of their own laid over it: they start
+     level with each other and end just above the title, however long either of them is. If they ever
+     need more height than the portrait has, the poster grows upwards and nothing overlaps. */
+  .ways:not(.ways--one) {
+    grid-area: 1 / 1 / auto / -1;
+    align-self: end;
+    grid-template-columns: minmax(0, 1fr) var(--S2) minmax(0, 1fr);
+    gap: 0 calc(var(--S2) * 0.19);
+    max-width: none;
+    margin: 0 0 calc(var(--S2) * 0.31 + 6px);
+    pointer-events: none;
+  }
+  /* the measure of a way follows its type, so on a very large screen its title still fits one line */
+  .way {
+    max-width: 21em;
+    font-size: clamp(16px, 0.3vw + 14.8px, 21px);
+    pointer-events: auto;
+  }
+  .way:first-child {
+    grid-column: 1;
+    justify-self: end;
+    text-align: right;
+  }
+  .way:last-child {
+    grid-column: 3;
+    justify-self: start;
+    text-align: left;
+  }
+  .way__title {
+    font-size: clamp(34px, min(3.4vw, 6vh), 84px);
+  }
+  .way__body {
+    margin: 8px 0 0;
+    font-size: 1em;
+  }
+  .contact__where {
+    grid-area: 3 / 1 / auto / -1;
+  }
+  .contact__actions {
+    grid-area: 4 / 1 / auto / -1;
+  }
+  /* only one way in: it goes under the title, in the middle */
+  .ways--one {
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 16px;
+  }
+  .ways--one .way {
+    grid-column: auto;
+    justify-self: center;
+    max-width: 30em;
+    text-align: center;
+  }
+  .ways--one .way__body {
+    margin: 8px auto 0;
+  }
+  .ways--one ~ .contact__where {
+    grid-row: 4;
+  }
+  .ways--one ~ .contact__actions {
+    grid-row: 5;
+  }
+  .contact__q {
+    max-width: none;
+    white-space: nowrap;
+  }
+  .contact__big--long {
+    --bx: min(14vw, max(0px, calc((100vw - var(--n, 3.1) * var(--f2)) / 2 - 8px)));
+    font-size: var(--f2);
+    line-height: 0.8;
+    white-space: nowrap;
+  }
+  .contact__actions .btn {
+    padding: 0 28px;
+  }
+  .foot {
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 64px;
+  }
+}
+
+/* wide but short (a laptop with its browser bars): the bottom row sits closer to the edge and the title
+   takes the height that frees, so the lock-up fills more of the width */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 759.98px) {
+  .hero__stage {
+    --cta-b: 30px;
+    --cta-gap: 34px;
+  }
+}
+
+/* wide, but not by much: the header and the bottom row of the title card have less room */
+@media (min-width: 900px) and (max-width: 1179.98px) and (min-aspect-ratio: 1/1) {
+  .brand {
+    min-width: calc(54px + var(--nf, 9) * 18px);
+  }
+  .brand__name {
+    font-size: 18px;
+  }
+  .nav ul {
+    gap: 0;
+  }
+  .nav a {
+    padding: 0 8px;
+    letter-spacing: 0.05em;
+  }
+  .nav a::after {
+    left: 8px;
+    right: 8px;
+  }
+  /* the place stands on two lines beside the cue: the town over the time zone (--p1 is the longer) */
+  .hero__stage {
+    --hud-w: calc(var(--p1, 6.8) * var(--cap) + 17px);
+  }
+  .hud {
+    gap: 16px;
+  }
+  .place {
+    flex-direction: column;
+    align-items: flex-end;
+    letter-spacing: 0.05em;
+  }
+  .place span + span::before {
+    content: none;
+  }
+}
+
+/* very large screens: the small text grows with the picture */
+@media (min-width: 2200px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --head-h: 104px;
+    --cap: 15px;
+  }
+  .brand__bug {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+  }
+  .brand__name {
+    font-size: 25px;
+  }
+  .brand__role {
+    font-size: 17px;
+  }
+  .nav a {
+    padding: 0 14px;
+    font-size: 15.5px;
+  }
+  .btn {
+    min-height: 66px;
+    padding: 0 34px;
+    font-size: 18px;
+  }
+  .btn .icon {
+    width: 19px;
+    height: 19px;
+  }
+  .btn.head__cv {
+    min-height: 54px;
+    padding: 0 26px;
+    font-size: 16.5px;
+  }
+  .hero__stage {
+    --cta-h: 66px;
+    --cta-b: 66px;
+  }
+  .frame__l,
+  .crew__note {
+    font-size: 16px;
+  }
+  .does__list li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+}
+
+/* ================================================================ short screens (phones on their side) */
+
+@media (max-height: 559.98px) and (min-width: 560px) {
+  :root {
+    --head-h: 52px;
+  }
+  .brand__role {
+    display: none;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .btn.head__cv {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 13.5px;
+  }
+
+  /* the whole poster fits the screen: title on the left, portrait locked into it on the right */
+  .hero__stage {
+    --H: max(var(--vh), 300px);
+    /* The name and both job titles run on one line above the title here. Where that line is too long
+       (--split is then 1px, otherwise 0px) the job titles go under the name and the title starts a
+       line lower. */
+    --name-fs: 15px;
+    --role-fs: 13px;
+    --two: 0px;
+    --long: 0px;
+    --split: clamp(
+      0px,
+      calc((var(--nw, 11.4) * var(--name-fs) + var(--rw, 22.7) * var(--role-fs) + 16px - var(--avail)) * 999),
+      1px
+    );
+    /* The availability line sits beside the buttons, in what the row has left (--meta-w). It has room
+       for two lines there: a third (--s3) or a fourth (--s4) pushes the title up a little. */
+    --btns: calc((var(--b1, 6.7) + var(--b2, 5.9)) * 14px + 108px);
+    --meta-w: calc(var(--avail) - var(--btns) - 32px - var(--hud-w));
+    --s2: clamp(0px, calc((var(--sw, 30) * var(--cap) - (var(--meta-w) - 18px)) * 999), 1px);
+    --s3: clamp(0px, calc((var(--sw, 30) * var(--cap) - 1.8 * (var(--meta-w) - 18px)) * 999), 1px);
+    --s4: clamp(0px, calc((var(--sw, 30) * var(--cap) - 2.7 * (var(--meta-w) - 18px)) * 999), 1px);
+    --rise: calc(var(--s3) * 9 + var(--s4) * 17.5);
+    --fs: min(
+      17.5vw,
+      calc((var(--H) - 150px - var(--split) * 17 - var(--rise)) / 2.4),
+      calc((100vw - 2 * var(--gutter) - 2px) / var(--ww, 3.91)),
+      calc((100vw - 2 * var(--gutter)) / (var(--ta, 2.6) + 2.46))
+    );
+    --S: calc(2.46 * var(--fs));
+    --x0: var(--gutter);
+    --shift: clamp(
+      0px,
+      calc((100vw - 2 * var(--gutter) - (var(--ta, 2.6) + 2.81) * var(--fs)) * 0.5),
+      calc(1.2 * var(--fs))
+    );
+    --y0: calc(var(--head-h) + 30px + var(--split) * 17);
+    --ax: calc(var(--x0) + var(--ta, 2.6) * var(--fs) + var(--shift));
+    --ay: calc(var(--y0) - 0.135 * var(--fs));
+    --ring: calc(var(--S) * 1.18);
+    --glow: calc(var(--S) * 1.9);
+    --hud-w: calc(var(--pw, 12.7) * var(--cap));
+  }
+  .bill {
+    top: calc(var(--head-h) + 3px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 14px;
+  }
+  .title__line {
+    font-stretch: var(--so, 100%);
+    font-family: var(--font-d);
+  }
+  .title__line--3 {
+    margin-top: 0;
+  }
+  .cta {
+    left: var(--x0);
+    right: calc(var(--gutter) + var(--hud-w) + 16px);
+    bottom: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  .cta__btns {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .cta__btns .btn {
+    flex: none;
+  }
+  .cta__meta {
+    order: 1;
+    flex: 1 1 0;
+    align-content: center;
+    min-width: 0;
+    min-height: 0;
+  }
+  .hud {
+    inset: auto var(--gutter) 12px auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 44px;
+  }
+  .place {
+    position: static;
+    color: var(--muted);
+  }
+  .hud__cue {
+    display: none;
+  }
+  .intro {
+    padding-top: 28px;
+    padding-bottom: 20px;
+  }
+  .statement {
+    font-size: clamp(32px, 8.4vh, 44px);
+  }
+  .tape {
+    padding-bottom: calc(40px + var(--radius));
+  }
+}
+/* below 900px a scene's title would run on two lines, taller together than the screen itself. It runs on
+   one line instead, as on wide screens, and is no larger than two fifths of the height. */
+@media (max-height: 559.98px) and (min-width: 560px) and (max-width: 899.98px) {
+  .big {
+    font-size: min(18.4vw, 42vh, calc(var(--avail) / (var(--n, 5) * 1.12)));
+  }
+  .big__line,
+  .big__line + .big__line,
+  .work__title span,
+  .work__title span + span {
+    display: inline;
+    margin: 0;
+  }
+  .work__title {
+    font-size: min(18.4vw, 42vh, calc(var(--avail) / var(--w, 4.5)));
+  }
+  .work__title span {
+    font-size: 1em;
+  }
+}
+@media (max-height: 559.98px) and (min-width: 560px) and (max-width: 779.98px) {
+  .hero__stage {
+    --hud-w: 0px;
+  }
+  /* the bottom row is full here: the place stands level with the title, in the corner beside the
+     portrait, the town over the time zone */
+  .hud {
+    inset: 0;
+    display: block;
+    height: auto;
+  }
+  .place {
+    position: absolute;
+    top: var(--y0);
+    flex-direction: column;
+    align-items: flex-end;
+    color: var(--bone-2);
+  }
+  .place span + span::before {
+    content: none;
+  }
+}
+/* short and wide: the header carries the name, so the title can start higher. The job titles are in
+   the row beside the buttons here, above the availability line: two lines in all, and every line more
+   (the job titles on two, --r2, or the availability line on two or three) pushes the title up. */
+@media (max-height: 559.98px) and (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .hero__stage {
+    --r2: clamp(0px, calc((var(--rw, 22.7) * 13.6px - var(--meta-w)) * 999), 1px);
+    --rise: calc((var(--r2) + var(--s2) + var(--s3)) * 17.5);
+    --fs: min(
+      17.5vw,
+      calc((var(--H) - 132px - var(--rise)) / 2.4),
+      calc((100vw - 2 * var(--gutter) - 2px) / var(--ww, 3.91)),
+      calc((100vw - 2 * var(--gutter)) / (var(--ta, 2.6) + 2.46))
+    );
+    --y0: calc(var(--head-h) + 12px);
+    --hud-w: calc(var(--pt, 14.5) * var(--cap));
+  }
+  .bill {
+    display: none;
+  }
+  .cta__roles {
+    font-size: 13px;
+  }
+}
+/* ...and where the place stands on two lines, only their width is kept free (there is no cue here): the
+   availability line has the rest of the row and stays on one line, clear of the title */
+@media (max-height: 559.98px) and (min-width: 900px) and (max-width: 1179.98px) and (min-aspect-ratio: 1/1) {
+  .hero__stage {
+    --hud-w: calc(var(--p1, 6.8) * var(--cap));
+  }
+}
+
+/* ================================================================ keyframes */
+
+@keyframes in-right {
+  from {
+    opacity: 0.2;
+    transform: translate3d(7vw, 0, 0);
+  }
+}
+@keyframes in-left {
+  from {
+    opacity: 0.2;
+    transform: translate3d(-7vw, 0, 0);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.25;
+    transform: translate3d(0, 5%, 0) scale(1.05);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0.2;
+    transform: translate3d(0, 16px, 0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0.2;
+    transform: translate3d(0, -12px, 0);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ping {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+@keyframes cue {
+  from {
+    transform: translate3d(0, -110%, 0);
+  }
+  to {
+    transform: translate3d(0, 240%, 0);
+  }
+}
+@keyframes flare {
+  from {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  to {
+    opacity: 0.55;
+    transform: scaleX(0.86);
+  }
+}
+@keyframes tape {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes grain {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  17% {
+    transform: translate3d(-64px, 38px, 0);
+  }
+  34% {
+    transform: translate3d(46px, -72px, 0);
+  }
+  51% {
+    transform: translate3d(-90px, -30px, 0);
+  }
+  68% {
+    transform: translate3d(72px, 84px, 0);
+  }
+  85% {
+    transform: translate3d(-28px, 66px, 0);
+  }
+}
+/* 0.8, not lower: the small muted labels must keep 4.5:1 while their row is still arriving. */
+@keyframes row-in {
+  from {
+    opacity: 0.8;
+    transform: translate3d(0, 32px, 0);
+  }
+}
+@keyframes grow-in {
+  from {
+    transform: scale(var(--grow, 1.1));
+  }
+}
+
+/* ================================================================ motion (the kit is running) */
+
+/* ambient loops: only while the kit runs, and only while their scene is on screen */
+html.kit-on .brand__bug::before {
+  animation: spin 6s linear infinite;
+}
+html.kit-on .status__dot::after {
+  animation: ping 2.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+html.kit-on .set__h {
+  animation:
+    fade-in 0.9s var(--ease) backwards,
+    flare 4.6s ease-in-out 0.9s infinite alternate;
+}
+html.kit-on .set__rings {
+  animation:
+    fade-in 0.9s var(--ease) backwards,
+    spin 80s linear infinite;
+}
+html.kit-on .leader__rings {
+  animation: spin 80s linear infinite;
+}
+html.kit-on .set__sweep {
+  animation:
+    fade-in 0.9s var(--ease) backwards,
+    spin 7s linear infinite;
+}
+html.kit-on .hud__cue i::after {
+  animation: cue 1.9s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+/* the technologies run as a ticker, tilted like the strip of film further down */
+html.kit-on .tape {
+  padding-top: 14px;
+  padding-right: 0;
+  padding-left: 0;
+}
+/* the tilt turns about the middle of the screen, however long the run of names inside it is */
+html.kit-on .tape__tilt {
+  min-width: 0;
+  transform: rotate(-2deg);
+  transform-origin: 50vw 50%;
+}
+html.kit-on .tape__track {
+  display: flex;
+  width: max-content;
+  animation: tape 48s linear infinite;
+}
+/* the list can be held still to read it: under the pointer, or under a finger */
+html.kit-on .tape:hover .tape__track,
+html.kit-on .tape:active .tape__track {
+  animation-play-state: paused;
+}
+html.kit-on .tape__run,
+html.kit-on .tape__run[aria-hidden='true'] {
+  display: flex;
+  flex-wrap: nowrap;
+  margin-left: 0;
+  clip-path: none;
+}
+@media (hover: hover) {
+  html.kit-on .grain i {
+    animation: grain 0.9s steps(1) infinite;
+  }
+}
+.is-off *,
+.is-off *::before,
+.is-off *::after {
+  animation-play-state: paused !important;
+}
+
+/* scroll-driven values ease for a moment instead of stepping with the wheel */
+html.kit-on .intro,
+html.kit-on .cta,
+html.kit-on .hud,
+html.kit-on .tape,
+html.kit-on .w__in,
+html.kit-on .lede,
+html.kit-on .strip,
+html.kit-on .chapter,
+html.kit-on .chapter__inner,
+html.kit-on .chapter__title,
+html.kit-on .work__title,
+html.kit-on .slate,
+html.kit-on .slate__stick--top,
+html.kit-on .chapter__ghost,
+html.kit-on .credit__body,
+html.kit-on .credit__year,
+html.kit-on .does__list li,
+html.kit-on .leader__sweep,
+html.kit-on .contact__rig,
+html.kit-on .contact__q,
+html.kit-on .contact__big,
+html.kit-on .way {
+  transition:
+    transform 0.2s var(--glide),
+    opacity 0.2s var(--glide),
+    clip-path 0.2s var(--glide);
+}
+/* the title lines and the portrait are their own layers only while the title card is near the screen */
+html.kit-on .hero:not(.is-off) .title__line,
+html.kit-on .hero:not(.is-off) .rig {
+  will-change: transform;
+}
+
+/* about: the leader counts the strengths as the list passes; the one being counted is lit */
+html.kit-on .does {
+  --k: calc(clamp(0, calc((var(--p, 1) - 0.3) / 0.4), 1) * var(--n));
+}
+html.kit-on .leader__sweep {
+  transform: rotate(calc(var(--k) * 1turn));
+}
+html.kit-on .leader__count span {
+  opacity: calc(
+    clamp(0, calc((var(--k) - var(--i)) * 400 + 1), 1) * clamp(0, calc((var(--i) + 1 - var(--k)) * 400), 1)
+  );
+}
+html.kit-on .leader__count span:last-child {
+  opacity: clamp(0, calc((var(--k) - var(--i)) * 400 + 1), 1);
+}
+html.kit-on .does__list li {
+  --d: max(calc(var(--k) - var(--i) - 0.5), calc(var(--i) + 0.5 - var(--k)));
+  --f: max(clamp(0, calc(1.5 - var(--d) * 2), 1), clamp(0, calc((var(--k) - var(--n) + 0.08) * 20), 1));
+  opacity: calc(0.62 + 0.38 * var(--f));
+}
+
+/* How I work with AI: the monitor tracks one rule at a time. --k runs from 0 to the number of rules
+   while the frame crosses the screen; the rule it has reached gets the focus brackets and its numeral
+   lights. Nothing is dimmed: every rule stays at full strength whether it is in focus or not. */
+html.kit-on .monitor {
+  --k: calc(clamp(0, calc((var(--p, 1) - var(--from, 0.24)) / var(--span, 0.5)), 1) * var(--n));
+}
+html.kit-on .rule {
+  --f: calc(
+    clamp(0, calc((var(--k) - var(--i)) * 40 + 1), 1) * clamp(0, calc((var(--i) + 1 - var(--k)) * 40), 1)
+  );
+}
+html.kit-on .rule:last-child {
+  --f: clamp(0, calc((var(--k) - var(--i)) * 40 + 1), 1);
+}
+html.kit-on .rule::before {
+  opacity: var(--f);
+  transform: scale(calc(1.06 - 0.06 * var(--f)));
+  transition:
+    transform 0.3s var(--ease),
+    opacity 0.2s var(--ease);
+}
+html.kit-on .rule__no {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(239, 233, 221, 0.5);
+}
+html.kit-on .rule__no::after {
+  content: attr(data-n);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--hot);
+  -webkit-text-stroke: 0 transparent;
+  opacity: var(--f);
+  transition: opacity 0.2s var(--ease);
+}
+/* The timecode and the counter are numerals drawn from CSS counters, so they can follow the scroll
+   without a line of script. Where round() is not supported they simply stay as written above. */
+@supports (width: round(down, 1px, 1px)) {
+  html.kit-on .monitor__tc,
+  html.kit-on .monitor__at {
+    display: inline-block;
+    contain: content;
+  }
+  html.kit-on .monitor__tc {
+    --tf: round(down, calc(var(--p, 0) * 1439), 1);
+    counter-reset: tcs calc(round(down, var(--tf) / 24, 1)) tcf calc(mod(var(--tf), 24));
+  }
+  html.kit-on .monitor__tc::after {
+    content: '00:00:' counter(tcs, decimal-leading-zero) ':' counter(tcf, decimal-leading-zero);
+  }
+  html.kit-on .monitor__at {
+    counter-reset: at calc(min(var(--n), round(down, var(--k), 1) + 1));
+  }
+  html.kit-on .monitor__at::before {
+    content: counter(at, decimal-leading-zero) ' / ' attr(data-n);
+  }
+}
+
+/* credits: each role lights up as it passes the middle of the screen, its year drifting behind it.
+   The floor keeps every line readable wherever the scroll comes to rest. */
+html.kit-on .credit {
+  --d: max(calc(var(--p, 0.5) - 0.5), calc(0.5 - var(--p, 0.5)));
+  --f: clamp(0, calc(1.6 - var(--d) * 5), 1);
+}
+html.kit-on .credit__body {
+  opacity: calc(0.8 + 0.2 * var(--f));
+}
+/* the current role's orange date line needs a higher floor than the bone and grey text */
+html.kit-on .credit--now .credit__body {
+  opacity: calc(0.88 + 0.12 * var(--f));
+}
+html.kit-on .credit__year {
+  opacity: calc(0.45 + 0.55 * var(--f));
+  transform: translate3d(0, calc((var(--p, 0.5) - 0.5) * var(--vh) * -0.3), 0);
+}
+
+/* contact: the lines converge and the portrait rises as the scene arrives */
+html.kit-on .contact {
+  --q: clamp(0, calc((var(--p, 0.5) - 0.1) / 0.3), 1);
+}
+
+@supports (animation-timeline: view()) {
+  html.kit-on .more__row,
+  html.kit-on .crew__row,
+  html.kit-on .about__p,
+  html.kit-on .school__col,
+  html.kit-on .credits__intro,
+  html.kit-on .ai__intro,
+  html.kit-on .ticket,
+  html.kit-on .services__col {
+    animation: row-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+  html.kit-on .credits__title,
+  html.kit-on .about__title,
+  html.kit-on .skills__title,
+  html.kit-on .big {
+    animation: grow-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 40%;
+  }
+}
+
+/* ---- tall screens: the title card pins while the statement rolls over it; chapter cards stack */
+@media (max-width: 899.98px) and (min-height: 560px), (max-aspect-ratio: 999/1000) and (min-height: 560px) {
+  html.kit-on .hero {
+    --a: clamp(0, calc(var(--pin, 1) * 2.3), 1);
+  }
+  /* (a card that had to grow past the screen scrolls to its end before it sticks) */
+  html.kit-on .hero__screen {
+    position: sticky;
+    top: min(0px, calc(var(--vh) - var(--H)));
+  }
+  html.kit-on .title__line--1 {
+    --tx: calc(var(--a) * 112vw);
+  }
+  html.kit-on .title__line--2 {
+    --tx: calc(var(--a) * -112vw);
+  }
+  html.kit-on .title__line--3 {
+    --tx: calc(var(--a) * 128vw);
+  }
+  html.kit-on .rig,
+  html.kit-on .spec {
+    opacity: calc(1 - var(--a) * 2.5);
+  }
+  html.kit-on .set {
+    --ry: calc(var(--a) * -0.85 * var(--fs));
+    --rs: calc(1 + var(--a) * 0.16);
+  }
+  html.kit-on .intro {
+    --band: clamp(84px, 16vw, 104px);
+    margin-top: calc(var(--vh) * 0.05);
+    padding-top: calc(var(--band) + 10px);
+    background: linear-gradient(180deg, rgba(10, 10, 11, 0) 0, var(--ink) var(--band));
+  }
+
+  /* the numbers: every frame stays on show; the strip only drifts a little as it crosses the screen */
+  html.kit-on .strip {
+    transform: translate3d(calc((0.5 - var(--p, 0.5)) * 6vw), 0, 0);
+  }
+
+  /* each card sticks while the next slides over it (a card taller than the screen scrolls to its end first) */
+  html.kit-on .chapter:not(.chapter--intro) {
+    --hold: 0.03;
+    margin-bottom: calc(var(--vh) * -1);
+    --e: clamp(0, calc(var(--p, 0.5) * 3.04), 1);
+    --c: clamp(0, calc((var(--pin, 0) - 0.14) / 0.86), 1);
+    --snap: clamp(0, calc((var(--e) - 0.8) / 0.2), 1);
+  }
+  /* the runway each card stays pinned for (sticky boxes cannot travel into padding, so it is real content) */
+  html.kit-on .chapter:not(.chapter--intro)::after {
+    content: '';
+    display: block;
+    height: calc(var(--vh) * (var(--hold) + 1));
+  }
+  html.kit-on .chapter:not(.chapter--intro) .chapter__card {
+    position: sticky;
+    top: min(0px, calc(var(--vh) - var(--h, var(--vh))));
+  }
+  html.kit-on .chapter:not(.chapter--intro) .chapter__inner {
+    padding-top: calc(var(--head-h) + 12px);
+    transform: scale(calc(1 - var(--c) * 0.05));
+    opacity: calc(1 - var(--c) * 0.2);
+  }
+  /* While its stick is open the slate rides lower, by what the stick's free end rises above the room
+     the text leaves it (the gap of the card, and 2px inside the clapper), so the stick never crosses
+     the text above. Stick and slate settle together as the card lands. */
+  html.kit-on .slate {
+    --drop: max(0px, calc((100vw - 2 * var(--gutter)) * var(--sin) - var(--gap) + 2px));
+    transform: translate3d(0, calc((1 - var(--snap, 1)) * var(--drop)), 0);
+  }
+}
+
+/* ---- wide screens: the full title sequence */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 640px) {
+  :root {
+    /* scene lengths, in screens */
+    --hero-len: 0.74;
+    --hero-hold: 0.08;
+  }
+
+  html.kit-on .hero {
+    height: calc(var(--vh) * (2 + var(--hero-len) + var(--hero-hold)));
+    /* --s: screens scrolled since the scene pinned; --u: the same, as a share of the sequence */
+    --s: calc(var(--pin, 1) * (1 + var(--hero-len) + var(--hero-hold)));
+    --u: calc(var(--s) / var(--hero-len));
+    --a: clamp(0, calc(var(--u) / 0.56), 1);
+    --r: clamp(0, calc((var(--u) - 0.04) / 0.7), 1);
+    --m: clamp(0, calc((var(--u) - 0.18) / 0.54), 1);
+    --w: clamp(0, calc((var(--u) - 0.26) / 0.42), 1);
+    --l: clamp(0, calc((var(--u) - 0.54) / 0.3), 1);
+    --tk: clamp(0, calc((var(--u) - 0.5) / 0.36), 1);
+    --c: clamp(0, calc(var(--s) - var(--hero-len) - var(--hero-hold)), 1);
+  }
+  html.kit-on .hero__stage {
+    position: sticky;
+    top: 0;
+    height: var(--vh);
+    overflow: hidden;
+    overflow: clip;
+    /* the ticker along the bottom edge: its type size and the band it needs (its height plus its tilt) */
+    --tape-fs: clamp(30px, calc(var(--vh) * 0.062), 92px);
+    --tape-h: calc(var(--tape-fs) * 1.1 + 3.2vw);
+    /* how far the statement, lede and buttons rise: clear of the ticker, and more on tall windows */
+    --lift: max(calc(var(--vh) * 0.5 - 300px), calc(var(--tape-h) + 34px - var(--cta-b)));
+  }
+  /* as the next scene slides over, the scene underneath falls into shadow */
+  html.kit-on .hero__stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: #050506;
+    opacity: calc(var(--c) * 0.24);
+    pointer-events: none;
+  }
+  html.kit-on .title__line--1 {
+    --tx: calc(var(--a) * 104vw);
+  }
+  html.kit-on .title__line--2 {
+    --tx: calc(var(--a) * -96vw);
+  }
+  html.kit-on .title__line--3 {
+    --tx: calc(var(--a) * 126vw);
+  }
+  html.kit-on .rig,
+  html.kit-on .set {
+    --rx: calc(var(--r) * 0.2 * var(--fs));
+    --ry: calc(var(--r) * (var(--vh) - var(--y0) - 2.325 * var(--fs)));
+    --rs: calc(1 + var(--r) * 0.28);
+  }
+  html.kit-on .cta {
+    transform: translate3d(0, calc(var(--m) * var(--lift) * -1), 0);
+  }
+  /* the place, the counter and the scroll cue belong to the opening frame: they leave as the buttons rise */
+  html.kit-on .hud,
+  html.kit-on .spec {
+    opacity: calc(1 - var(--m) * 3);
+  }
+  html.kit-on .intro {
+    position: absolute;
+    left: var(--x0);
+    bottom: calc(var(--cta-b) + var(--cta-h) + 34px);
+    width: min(48vw, 1240px);
+    padding: 0;
+    background: none;
+    transform: translate3d(0, calc(var(--m) * var(--lift) * -1), 0);
+  }
+  /* Each word of the statement rises out of its own baseline. Until the first of them starts, the
+     boxes the words rise in are shut as well: the statement comes into this frame from further down
+     the page when the kit starts, and a box that is shut is not counted as content that jumped. The
+     words share out the first 0.55 of the run between them (--wn is how many there are), so the last
+     one always arrives, however long the statement is. */
+  html.kit-on .w {
+    clip-path: inset(0 0 calc((1 - clamp(0, calc(var(--w) * 1000), 1)) * 100%) 0);
+  }
+  html.kit-on .w__in {
+    --t: clamp(0, calc((var(--w) - 0.55 * var(--i) / var(--wn, 11)) / 0.45), 1);
+    transform: translate3d(0, calc((1 - var(--t)) * 112%), 0);
+  }
+  html.kit-on .lede {
+    clip-path: inset(0 0 calc((1 - var(--l)) * 100%) 0);
+    transform: translate3d(0, calc((1 - var(--l)) * 22px), 0);
+  }
+  /* the technologies come up from under the frame last, as an outlined ticker across its foot */
+  html.kit-on .tape {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    z-index: 5;
+    display: grid;
+    align-items: center;
+    height: var(--tape-h);
+    padding: 0;
+    overflow: visible;
+    background: none;
+    transform: translate3d(0, calc((1 - var(--tk)) * (var(--tape-h) + 30px)), 0);
+  }
+  html.kit-on .tape__tilt {
+    transform: rotate(-1.8deg);
+  }
+  html.kit-on .tape__run {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(239, 233, 221, 0.72);
+    font-size: var(--tape-fs);
+  }
+
+  /* ---- about slides over the title card */
+  html.kit-on .about {
+    margin-top: calc(var(--vh) * -1);
+    box-shadow: 0 -28px 60px -20px rgba(0, 0, 0, 0.7);
+  }
+
+  /* ---- how I work with AI: the whole frame is on screen while the focus moves through it */
+  html.kit-on .monitor {
+    --from: 0.3;
+    --span: 0.4;
+  }
+
+  /* ---- selected work: one pinned gate. The strip of film runs through it first, then each chapter
+          card slides over the one before. */
+  html.kit-on .reel {
+    --lead: 0.52;
+    --dur: 0.36;
+    --rest: 0.06;
+    --tail: 0.06;
+    --len: calc(var(--lead) + var(--n) * var(--dur) + (var(--n) - 1) * var(--rest) + var(--tail));
+    height: calc(var(--vh) * (1 + var(--len)));
+    /* --t: screens scrolled since the gate pinned; --arrive: the gate coming up into view */
+    --t: calc(var(--pin, 1) * var(--len));
+    --arrive: clamp(0, calc(var(--p, 0.5) * (2 + var(--len))), 1);
+  }
+  html.kit-on .reel__gate {
+    position: sticky;
+    top: 0;
+    height: var(--vh);
+    overflow: hidden;
+    overflow: clip;
+  }
+  html.kit-on .chapter {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    --in: clamp(
+      0,
+      calc((var(--t) - var(--lead) - (var(--i) - 1) * (var(--dur) + var(--rest))) / var(--dur)),
+      1
+    );
+    --c: clamp(0, calc((var(--t) - var(--lead) - var(--i) * (var(--dur) + var(--rest))) / var(--dur)), 1);
+    --e: var(--in);
+    --snap: clamp(0, calc((var(--e) - 0.8) / 0.2), 1);
+    transform: translate3d(0, calc((1 - var(--in)) * 100%), 0);
+  }
+  /* The opening card: in place from the start. --k is how far the strip has run while the gate holds. It
+     waits a moment on the first number, runs, and rests on the last one before the first chapter comes
+     up, so a turn of the wheel cannot carry a reader past either of them. */
+  html.kit-on .chapter--intro {
+    --i: 0;
+    --in: 1;
+    --e: var(--arrive);
+    --k: clamp(0, calc((var(--t) - 0.09) / 0.3), 1);
+  }
+  html.kit-on .chapter--last {
+    --c: 0;
+  }
+  html.kit-on .chapter__card {
+    height: 100%;
+  }
+  html.kit-on .chapter__inner {
+    height: 100%;
+    padding: calc(var(--head-h) + 20px) var(--gutter) clamp(40px, calc(40vh - 160px), 22vh);
+    grid-template-rows: auto minmax(0, 1fr);
+    transform: scale(calc(1 - var(--c) * 0.05));
+    opacity: calc(1 - var(--c) * 0.2);
+  }
+  /* the opening card is a column: the title and its line, then the strip takes the height that is left */
+  html.kit-on .chapter--intro .chapter__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    padding-bottom: clamp(16px, 4vh, 44px);
+  }
+  html.kit-on .chapter--intro .scene-cap {
+    margin-bottom: 8px;
+  }
+  html.kit-on .chapter__title {
+    transform: scale(calc(1 + (1 - var(--e)) * 0.16));
+  }
+  html.kit-on .work__title {
+    font-size: min(15vw, 24vh, calc((100vw - 2 * var(--gutter)) / var(--w, 4.5) / 1.1));
+    transform: scale(calc(1 + (1 - var(--e)) * 0.1));
+  }
+  html.kit-on .work__intro {
+    margin-top: clamp(8px, 1.6vh, 16px);
+  }
+  html.kit-on .count {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: clamp(8px, 1.6vh, 16px);
+    min-height: 0;
+    max-height: calc(var(--vh) * 0.5);
+    margin-top: clamp(12px, 2.6vh, 28px);
+    --fw: clamp(240px, 21vw, 560px);
+    --gap: 2vw;
+    --fp: clamp(14px, 1.5vw, 36px);
+  }
+  /* the gate is a size container, so the frames and their numerals follow its height (cqh) */
+  html.kit-on .gate {
+    --tilt: -2.5deg;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 calc(var(--gutter) * -1);
+    container-type: size;
+  }
+  html.kit-on .strip {
+    flex-wrap: nowrap;
+    gap: var(--gap);
+    width: max-content;
+    height: 100%;
+    padding: 10cqh 30vw;
+    background-position:
+      0 2.8cqh,
+      0 calc(100% - 2.8cqh);
+    background-size: auto 4.4cqh;
+    /* how far the strip has to run for its last frame to arrive: its own length without the padding at
+       either end, less the width on show */
+    --run: max(0px, calc(100% - 150vw));
+    /* the last little way, which it drifts while the first chapter comes up */
+    --drift: min(var(--run), 3.5vw);
+    /* the first frame is in place as the gate pins, the last one well before the first chapter covers it */
+    transform: translate3d(
+      calc(4vw - var(--arrive) * 29vw - var(--k) * (var(--run) - var(--drift)) - var(--c) * var(--drift)),
+      0,
+      0
+    );
+  }
+  html.kit-on .reel:not(.is-off) .strip {
+    will-change: transform;
+  }
+  html.kit-on .frame,
+  html.kit-on .frame:first-child {
+    /* The numbers are as large as the height of the gate allows. A frame is one unit wide (more for a
+       long number), and always wide enough for its own number: the page says how wide that is in em. */
+    --num: min(58cqh, calc(var(--fw) * 0.965));
+    flex: 0 0 max(calc(var(--fw) * var(--units, 1)), calc(var(--num) * var(--fn, 1) + 2 * var(--fp) + 6px));
+    min-height: 0;
+    padding: var(--fp);
+  }
+  html.kit-on .frame--wide {
+    --units: 1.56;
+  }
+  html.kit-on .frame::before {
+    left: var(--fp);
+    top: var(--fp);
+  }
+  html.kit-on .frame__n {
+    font-size: var(--num);
+  }
+  html.kit-on .frame__l {
+    font-size: clamp(13px, 0.4vw + 7.3px, 18px);
+    letter-spacing: 0.1em;
+  }
+  html.kit-on .slate {
+    transform: perspective(1400px) translate3d(0, calc((1 - var(--e)) * var(--vh) * 0.08), 0)
+      rotateY(calc(-7deg + var(--mx, 0) * -7deg)) rotateX(calc(2deg + var(--my, 0) * 5deg));
+  }
+  html.kit-on .chapter__ghost {
+    transform: translate3d(calc(var(--mx, 0) * -18px), calc((1 - var(--e)) * var(--vh) * 0.2), 0);
+  }
+
+  /* ---- contact: the poster fills the last screen and the footer sits on its bottom edge. The two
+          ways in come from either side as the title lines converge: by 7vw, or by the room a way has
+          on its outer side when that is less (the gutter, plus whatever its column is wider than its
+          own 21em), so no word is ever off the screen on the way in. */
+  html.kit-on .way {
+    --slide: min(
+      7vw,
+      calc(var(--gutter) - 8px + max(0px, calc((100vw - 2 * var(--gutter) - 1.38 * var(--S2)) / 2 - 21em)))
+    );
+  }
+  html.kit-on .way:first-child {
+    transform: translate3d(calc((1 - var(--q, 1)) * -1 * var(--slide)), 0, 0);
+  }
+  html.kit-on .way:last-child {
+    transform: translate3d(calc((1 - var(--q, 1)) * var(--slide)), 0, 0);
+  }
+  html.kit-on .ways--one .way {
+    transform: none;
+  }
+  html.kit-on .foot {
+    margin-top: -64px;
+    height: 64px;
+    background: none;
+  }
+}
+
+/* ================================================================ reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
