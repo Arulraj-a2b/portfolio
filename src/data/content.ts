@@ -111,7 +111,7 @@ export const about: { title: string; paragraphs: string[]; strengthsTitle: strin
   title: 'About',
   paragraphs: [
     'I am a frontend engineer in Salem, India. I have built frontends for e-commerce, recruitment, payments, marketing and rewards, and managed projects for a US client and an Australian client.',
-    'I joined The Reward Store as its only senior frontend engineer. There I designed the micro-frontend platform and the design system that several products run on, and wrote most of both.',
+    `I am a ${profile.jobTitle} at The Reward Store, which I joined as its only senior frontend engineer. There I designed the micro-frontend platform and the design system that several products run on, and wrote most of both.`,
     'I act as the frontend lead. I hold the frontend architecture-review role, and about twenty other contributors work in repositories that carry the rules and checks I maintain. I own frontend deployment, release our native app to the App Store and Google Play, review pull requests and mentor a junior developer.',
   ],
   strengthsTitle: 'Key strengths',
